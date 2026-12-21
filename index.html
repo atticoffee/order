@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f2c2a">
+<title>Atti 咖啡研究工坊｜線上點餐</title>
+<meta name="description" content="Atti 咖啡研究工坊線上點餐：手機點餐，到櫃檯結帳。">
+<style>
+  html,body{margin:0;height:100%;background:#2f2c2a;overflow:hidden}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#f6f3ef}
+  #wait{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+        color:#f3d46a;font:700 18px/1.4 "Noto Sans TC",system-ui,sans-serif;background:#2f2c2a;transition:opacity .3s}
+  #wait i{width:36px;height:36px;border-radius:50%;border:4px solid #ffffff33;border-top-color:#e2557f;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){#wait i{animation:none}}
+</style>
+</head>
+<body>
+<div id="wait"><i></i>菜單載入中…</div>
+<!-- 點餐系統本體（Google Apps Script）。要換網址只改這一行 -->
+<iframe id="app" title="Atti 線上點餐"
+  src="https://script.google.com/macros/s/AKfycbz3B4LV1R_EWHS7a82lTQ7dMaLNri-DYcEWn-tH4OO1BcBAR8cPIAhPn4jjuyQ6g_G2/exec"
+  allow="clipboard-write"></iframe>
+<script>
+  document.getElementById('app').addEventListener('load', function () {
+    var w = document.getElementById('wait');
+    w.style.opacity = 0;
+    setTimeout(function () { w.remove(); }, 300);
+  });
+</script>
+</body>
+</html>
