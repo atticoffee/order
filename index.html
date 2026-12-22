@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Atti 咖啡研究工坊｜線上點餐</title>
 <meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="claude:search" content="咖啡店的手機線上點餐頁，菜單來自 Google 試算表。客人依分類瀏覽飲品與甜點、選冷熱與口味、加入購物車，送出後得到取餐號碼與結帳單，再到櫃檯付款。深色黑板風格，類似掃碼點餐。">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -291,7 +293,7 @@ function openCart(){
   if(!cart.length){close();render();return}
   const tables=+S['桌號數']||0;
   open('確認點餐',`${cart.map((c,i)=>`<div class="ci"><div class="t"><h4>${esc(c.name)}</h4>${desc(c)?`<p>${esc(desc(c))}</p>`:''}<div class="qty" style="margin-top:8px"><button data-d="${i}" aria-label="減少">−</button><b>${c.qty}</b><button class="p" data-u="${i}" aria-label="增加">+</button></div></div><div class="s">${money(unitOf(c)*c.qty)}</div></div>`).join('')}
-    ${comboCount()?`<div class="cbline"><span>手沖單品加購甜點折 ${CB().amount} ×${comboCount()}</span><span>−${money(comboOff())}</span></div>`:(cart.some(x=>isSingleCat((items.find(i=>i.name===x.name)||{}).cat))&&CB().amount>0?`<div class="cbhint">再選一份${CB().words.join('、')}，現折 $${CB().amount}！</div>`:'')}
+    ${comboCount()?`<div class="cbline"><span>手沖單品加購甜點折 ${CB().amount} ×${comboCount()}</span><span>−${money(comboOff())}</span></div>`:(cart.some(x=>isSingleCat((items.find(i=>i.name===x.name)||{}).cat))&&CB().amount>0?`<div class="cbhint">再選一份${esc(CB().words.join('、'))}，現折 $${CB().amount}！</div>`:'')}
     <div class="tot"><span>${esc(mode)} · 合計</span><span>${money(sum())}</span></div>
     ${mode==='內用'&&tables?`<label class="fl">桌號<select id="cTable"><option value="">請選擇</option>${Array.from({length:tables},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label>`:''}
     <label class="fl">整張單備註（非必填）<input id="cNote" maxlength="100"></label>
@@ -350,7 +352,11 @@ $('mineBtn').onclick=openMine;
 if(gas&&google.script.url)google.script.url.getLocation(l=>{preview=(l.parameter||{}).preview==='1';if(items.length)$('foot').textContent=preview?'店員預覽模式：可以試點，訂單不會送出':''});
 else if(!gas)preview=new URLSearchParams(location.search).get('preview')==='1';
 if(live&&PRE)boot(PRE);
-else if(live){$('menu').innerHTML='<div class="state">菜單載入中…</div>';call('getMenu',null,boot,e=>{$('menu').innerHTML=`<div class="state">菜單載入失敗，請重新整理<br><small>${esc(e&&e.message)}</small></div>`})}
+else if(live){
+  // 先用上次存在手機裡的菜單立刻顯示，同時向系統拿最新菜單；有變動（售完、改價…）就自動換上
+  let cached=null;try{cached=JSON.parse(localStorage.getItem('atti.menu')||'null')}catch(e){}
+  if(cached&&cached.rows)boot(cached);else $('menu').innerHTML='<div class="state">菜單載入中…</div>';
+  call('getMenu',null,d=>{const t=JSON.stringify(d);try{localStorage.setItem('atti.menu',t)}catch(e){}if(!cached||JSON.stringify(cached)!==t)boot(d)},e=>{if(cached)return;$('menu').innerHTML=`<div class="state">菜單載入失敗，請重新整理<br><small>${esc(e&&e.message)}</small></div>`})}
 else if(DEMO)boot(DEMO);
 else $('menu').innerHTML='<div class="state">找不到菜單資料</div>';
 }
