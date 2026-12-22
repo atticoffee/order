@@ -59,7 +59,7 @@ body.out .view,body.out #logout,body.out #sound{display:none}
 .it{margin:0;padding:0;list-style:none;font-size:17px;line-height:1.45}
 .it li{padding:3px 0;border-bottom:1px dashed var(--line)}
 .nt{background:var(--soft);border-radius:10px;padding:6px 10px;font-size:14px}
-.ft{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:4px}
+.ft{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
 .ft b{flex:1;font-weight:400}
 .pay{background:var(--ok);color:#fff;border-radius:12px;padding:10px 18px;font-weight:700;min-height:48px;font-size:17px}
 .undo{background:var(--soft);border-radius:12px;padding:10px 14px;min-height:48px}
@@ -198,8 +198,8 @@ body.out .view,body.out #logout,body.out #sound{display:none}
 .sw i{position:relative;width:50px;height:28px;border-radius:14px;background:var(--ok);display:block}
 .sw i::after{content:"";position:absolute;top:3px;left:25px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
 .sw.off i{background:var(--line)}.sw.off i::after{left:3px}
-.scrim{position:fixed;inset:0;z-index:40;background:#000a;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--card);width:100%;max-width:620px;max-height:94vh;display:flex;flex-direction:column;border-radius:22px 22px 0 0}
+.scrim{position:fixed;inset:0;z-index:40;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{background:var(--card);width:100%;max-width:620px;max-height:90vh;display:flex;flex-direction:column;border-radius:22px;box-shadow:0 20px 60px #0004}
 .sh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
 .sh h2{flex:1;margin:0;font-size:20px}
 .x{width:44px;height:44px;border-radius:12px;font-size:24px;background:var(--soft)}
@@ -219,7 +219,7 @@ body.out .view,body.out #logout,body.out #sound{display:none}
 .prev b{font-size:16px}.prev p{margin:4px 0 0;font-size:13px;color:var(--mute);white-space:pre-line}
 .o[data-d]{cursor:pointer;transition:box-shadow .15s}
 .o[data-d]:hover{box-shadow:0 4px 14px #0001}
-.more{margin-right:auto;font-size:13px;color:var(--mute);font-weight:700}
+.more{font-size:13px;color:var(--mute);font-weight:700}
 .dst{font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px;vertical-align:middle;margin-left:6px}
 .dst.ok{background:#e4f1e6;color:var(--ok)}.dst.wt{background:#fff3d6;color:#8a5b00}.dst.cx{background:var(--soft);color:var(--mute)}
 .dmeta{margin:2px 0 10px;color:var(--mute);font-size:15px}
@@ -239,6 +239,9 @@ body.out .view,body.out #logout,body.out #sound{display:none}
 .was{color:var(--mute);font-size:15px;align-self:center}
 .scrim.mid{align-items:center;padding:16px}
 .scrim.mid .sheet{border-radius:22px;max-height:90vh}
+.fno{flex:1 0 100%;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.ft .fno b{flex:none}
+.ft>button{flex:1}
 </style>
 <div id="modal"></div>
 
@@ -331,7 +334,7 @@ function render(fresh=new Set()){
     <ul class="it">${String(o.items).split('\n').filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
     ${o.note?`<div class="nt">備註：${esc(o.note)}</div>`:''}
     ${o.receipt?`<div class="rc">已送 Loyverse・收據 ${esc(o.receipt)}${o.paidAmt!=null&&o.paidAmt!==o.total?'・實收 '+money(o.paidAmt):''}</div>`:''}
-    <div class="ft"><b class="no">單號 ${esc(o.no)}</b><span class="more">明細 ›</span>${o.paid?`<button class="undo" data-r="${o.row}" data-n="${esc(o.no)}" data-p="0">取消結帳</button>`:o.cancelled?`<button class="undo" data-cx="${o.row}" data-n="${esc(o.no)}" data-v="0">恢復訂單</button>`:`<button class="undo cxb" data-cx="${o.row}" data-n="${esc(o.no)}" data-v="1">取消訂單</button><button class="pay" data-r="${o.row}" data-n="${esc(o.no)}" data-p="1">已結帳</button>`}</div>
+    <div class="ft"><span class="fno"><b class="no">單號 ${esc(o.no)}</b><span class="more">明細 ›</span></span>${o.paid?`<button class="undo" data-r="${o.row}" data-n="${esc(o.no)}" data-p="0">取消結帳</button>`:o.cancelled?`<button class="undo" data-cx="${o.row}" data-n="${esc(o.no)}" data-v="0">恢復訂單</button>`:`<button class="undo cxb" data-cx="${o.row}" data-n="${esc(o.no)}" data-v="1">取消訂單</button><button class="pay" data-r="${o.row}" data-n="${esc(o.no)}" data-p="1">已結帳</button>`}</div>
   </article>`).join(''):`<div class="empty">${tab==='wait'?'目前沒有待結帳的單':tab==='paid'?'今天還沒有已結帳的單':'今天沒有取消的單'}</div>`;
 }
 let lvWhy='';
