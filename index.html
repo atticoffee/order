@@ -141,6 +141,8 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;bo
 .rows .sum b{color:var(--pink2)}
 .hint{text-align:center;font-weight:700;font-size:17px;margin:12px 0 0;color:var(--pink2)}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;z-index:60;font-size:15px;animation:fd .2s;white-space:nowrap}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #d9cbbd;border-top-color:var(--pink);border-radius:50%;vertical-align:-1px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.btn:disabled{opacity:.6}
 </style>
 <div id="modal"></div>
 
@@ -289,7 +291,10 @@ function openItem(it){
   };
 }
 
+let warmAt=0;
+function warm(){if(gas||!live||Date.now()-warmAt<120000)return;warmAt=Date.now();fetch(API+'?api=ping').catch(()=>{})}   // 打開購物車時先叫醒系統，按送出時比較快
 function openCart(){
+  warm();
   if(!cart.length){close();render();return}
   const tables=+S['桌號數']||0;
   open('確認點餐',`${cart.map((c,i)=>`<div class="ci"><div class="t"><h4>${esc(c.name)}</h4>${desc(c)?`<p>${esc(desc(c))}</p>`:''}<div class="qty" style="margin-top:8px"><button data-d="${i}" aria-label="減少">−</button><b>${c.qty}</b><button class="p" data-u="${i}" aria-label="增加">+</button></div></div><div class="s">${money(unitOf(c)*c.qty)}</div></div>`).join('')}
@@ -307,10 +312,13 @@ function openCart(){
     const tb=$('cTable');if(tb&&!tb.value)return showErr('請選擇桌號');
     const order={mode,table:tb?tb.value:'',note:$('cNote').value.trim(),lines:cart.map(c=>({name:c.name,temp:c.temp,opts:c.opts,note:c.note,qty:c.qty}))};
     const b=$('cGo');b.disabled=true;b.textContent='送出中…';
+    const local={no:'',mode,total:sum(),time:new Date().toTimeString().slice(0,5),lines:cart.map(c=>({text:c.name+(desc(c)?'（'+desc(c)+'）':''),qty:c.qty,sub:unitOf(c)*c.qty})).concat(comboCount()?[{text:'手沖單品加購甜點折'+CB().amount,qty:comboCount(),sub:-comboOff()}]:[])};
     const ok=r=>{cart=[];saveCart();r.day=todayKey();r.preview=!live||preview;const L=myOrders();L.unshift(r);store.set('atti.orders',L.slice(0,10));render();showTicket(r)};
-    const fail=e=>{b.disabled=false;b.textContent='完成點餐';showErr((e&&e.message||String(e)).replace(/^Error:\s*/,''))};
+    const fail=e=>{openCart();showErr((e&&e.message||String(e)).replace(/^Error:\s*/,''))};
+    // 先立刻顯示結帳單（單號產生中），等系統回覆單號再補上；送不出去就回到購物車顯示原因
+    showTicket(Object.assign({pending:true},local));
     if(live&&!preview)call('submitOrder',order,ok,fail);
-    else setTimeout(()=>ok({no:'001',mode,total:sum(),time:new Date().toTimeString().slice(0,5),lines:cart.map(c=>({text:c.name+(desc(c)?'（'+desc(c)+'）':''),qty:c.qty,sub:unitOf(c)*c.qty})).concat(comboCount()?[{text:'手沖單品加購甜點折'+CB().amount,qty:comboCount(),sub:-comboOff()}]:[])}),400);
+    else setTimeout(()=>ok(Object.assign({},local,{no:'001'})),400);
   };
 }
 function showErr(t){$('cErr').innerHTML=`<div class="err">${esc(t)}</div>`}
@@ -334,11 +342,13 @@ function openMine(){
   refreshStatus(()=>{if(modal.querySelector('.mo'))modal.querySelectorAll('[data-i]').forEach(b=>{const o=L[+b.dataset.i];const old=b.querySelector('.stt');const h=stBadge(o);if(old)old.outerHTML=h;else if(h)b.querySelector('.t').insertAdjacentHTML('afterend',h)})});
 }
 function showTicket(r){
-  open('請到櫃檯結帳',`<div class="ticket"><small>${esc(S['店名']||'')} · ${esc(r.time)} · 單號 ${esc(r.no)}</small><div class="big">${money(r.total)}</div><span class="m">${esc(r.mode)}</span>
+  const pend=!!r.pending;
+  open(pend?'訂單送出中…':'請到櫃檯結帳',`<div class="ticket"><small>${esc(S['店名']||'')} · ${esc(r.time)} · 單號 ${pend?'<span class="spin" aria-label="產生中"></span>':esc(r.no)}</small><div class="big">${money(r.total)}</div><span class="m">${esc(r.mode)}</span>
    <div class="rows">${r.lines.map(l=>`<div><span>${esc(l.text)} ×${l.qty}</span><span>${l.sub<0?'−'+money(-l.sub):money(l.sub)}</span></div>`).join('')}<div class="sum"><span>合計</span><b>${money(r.total)}</b></div></div></div>
-   <p class="hint" id="tHint">請出示此畫面給店員結帳</p>
-   <p class="foot" style="margin:8px 0 0">之後可以按畫面下方的「我的結帳單」再次打開</p>`,`<button class="btn" id="tOk" style="flex:1">好的</button>`);
+   <p class="hint" id="tHint">${pend?'正在送出訂單，請稍候…':'請出示此畫面給店員結帳'}</p>
+   <p class="foot" style="margin:8px 0 0">之後可以按畫面下方的「我的結帳單」再次打開</p>`,`<button class="btn" id="tOk" style="flex:1" ${pend?'disabled':''}>${pend?'送出中…':'好的'}</button>`);
   $('tOk').onclick=close;
+  if(pend)return;
   refreshStatus(()=>{const v=stOf(r);if(!$('tHint'))return;if(v==='paid')$('tHint').textContent='這張單已結帳，謝謝！';if(v==='cancel')$('tHint').textContent='這張單已被店家取消，如有疑問請洽櫃檯';});
 }
 
