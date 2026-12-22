@@ -655,7 +655,7 @@ function editItem(m){
     <div class="fl">冷熱 <small>兩個都選＝客人可以選熱或冰；都不選＝不分冷熱（例如甜點）</small>
       <div class="tsw" id="fTemp"><button type="button" data-t="H" aria-pressed="${/H/i.test(d.temp||'')}" class="${/H/i.test(d.temp||'')?'on':''}">熱</button><button type="button" data-t="I" aria-pressed="${/I/i.test(d.temp||'')}" class="${/I/i.test(d.temp||'')?'on':''}">冰</button></div></div>
     <div class="fl">選項 <small>口味、加料等，跟著 Loyverse 的「加料」設定，要修改請到 Loyverse 改，再按「同步 Loyverse」</small>
-      <div class="lvro"><b>${d.opts?esc(d.opts):'沒有'}</b></div></div>
+      <div class="lvro"><b>${d.opts?esc(d.opts):'&nbsp;'}</b></div></div>
     <label class="ck"><input type="checkbox" id="fDine" ${d.dineOnly?'checked':''}>限內用</label>
     <label class="ck"><input type="checkbox" id="fOut" ${d.out?'checked':''}>今日售完（客人看得到，顯示灰色「售完」）</label>
     <label class="ck"><input type="checkbox" id="fHide" ${d.hidden?'checked':''}>隱藏（客人完全看不到，例如季節限定下架）</label>
