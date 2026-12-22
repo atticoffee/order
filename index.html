@@ -149,12 +149,17 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;bo
 .tip{font-size:13px;color:var(--mute);margin:8px 0 2px}.tip.warn{color:#b3261e;font-weight:700}
 .cu{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .cu .t{flex:1;min-width:0}.cu .t b{display:block;font-size:15px}.cu .t small{color:var(--mute);font-size:12.5px}.cu .s{flex:none;font-weight:700;min-width:48px;text-align:right}
-.pills{display:flex;gap:3px;background:#f3ece4;border-radius:10px;padding:3px;flex:none}
-.pills button{border:0;background:transparent;padding:6px 11px;border-radius:8px;font-size:13px;font-weight:700;color:#7a6656;min-height:32px}
-.pills button.on{background:#fff;color:var(--pink2);box-shadow:0 1px 3px #0002}.pills button.on.to{background:var(--pink);color:#fff}
+.pills{display:flex;gap:3px;background:#efe6dc;border-radius:10px;padding:3px;flex:none}
+.pills button{border:0;background:transparent;padding:7px 16px;border-radius:8px;font-size:14px;font-weight:700;color:#7a6656;min-height:36px}
+.pills button.on{background:var(--pink);color:#fff;box-shadow:0 1px 3px #4a342733}
 .pills .dis{padding:6px 10px;font-size:12px;color:var(--mute)}
 .dtg{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .dtg.in{background:#eef5fb;color:#2b78b8}.dtg.out{background:#f3e4d2;color:#7a4a2c}
+.ci{flex-wrap:wrap}
+.pbox{flex:1 0 100%;background:#faf6f1;border-radius:12px;padding:4px 12px;margin-top:2px}
+.pr1{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.pr1+.pr1{border-top:1px dashed #e6dbcf}
+.pr1>span{font-size:14px;color:#6b5a4d;font-weight:600}
 </style>
 <div id="modal"></div>
 
@@ -308,12 +313,13 @@ function openCart(){
   warm();
   if(!cart.length){close();render();return}
   const tables=+S['桌號數']||0;
-  open('確認點餐',`${cart.map((c,i)=>`<div class="ci"><div class="t"><h4>${esc(c.name)}</h4>${desc(c)?`<p>${esc(desc(c))}</p>`:''}<div class="qty" style="margin-top:8px"><button data-d="${i}" aria-label="減少">−</button><b>${c.qty}</b><button class="p" data-u="${i}" aria-label="增加">+</button></div></div><div class="s">${money(unitOf(c)*c.qty)}</div></div>`).join('')}
-    ${comboCount()?`<div class="cbline"><span>手沖單品加購甜點折 ${CB().amount} ×${comboCount()}</span><span>−${money(comboOff())}</span></div>`:(cart.some(x=>isSingleCat((items.find(i=>i.name===x.name)||{}).cat))&&CB().amount>0?`<div class="cbhint">再選一份${esc(CB().words.join('、'))}，現折 $${CB().amount}！</div>`:'')}
-    <p class="sec">用餐方式</p>
+  const mix=mode==='內用＋外帶';
+  open('確認點餐',`<p class="sec" style="margin-top:0">用餐方式</p>
     <div class="seg3" id="cMode">${['內用','外帶','內用＋外帶'].map(m=>`<button type="button" data-m="${m}" class="${mode===m?'on':''}">${m}</button>`).join('')}</div>
-    ${mode==='內用＋外帶'?`<p class="tip">請選每一份要內用還是外帶</p>${unitRows()}`:''}
+    ${mix?`<p class="tip">請在每一份旁邊選內用或外帶</p>`:''}
     ${mode==='外帶'&&dineOnlyIn().length?`<p class="tip warn">${esc(dineOnlyIn().join('、'))} 限內用，不能外帶。請改選「內用」或「內用＋外帶」。</p>`:''}
+    ${cart.map((c,i)=>`<div class="ci"><div class="t"><h4>${esc(c.name)}</h4>${desc(c)?`<p>${esc(desc(c))}</p>`:''}<div class="qty" style="margin-top:8px"><button data-d="${i}" aria-label="減少">−</button><b>${c.qty}</b><button class="p" data-u="${i}" aria-label="增加">+</button></div></div><div class="s">${money(unitOf(c)*c.qty)}</div>${mix?`<div class="pbox">${pillRows(c,i)}</div>`:''}</div>`).join('')}
+    ${comboCount()?`<div class="cbline"><span>手沖單品加購甜點折 ${CB().amount} ×${comboCount()}</span><span>−${money(comboOff())}</span></div>`:(cart.some(x=>isSingleCat((items.find(i=>i.name===x.name)||{}).cat))&&CB().amount>0?`<div class="cbhint">再選一份${esc(CB().words.join('、'))}，現折 $${CB().amount}！</div>`:'')}
     <div class="tot"><span>${esc(mode)} · 合計</span><span>${money(sum())}</span></div>
     ${mode!=='外帶'&&tables?`<label class="fl">桌號<select id="cTable"><option value="">請選擇</option>${Array.from({length:tables},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label>`:''}
     <label class="fl">整張單備註（非必填）<input id="cNote" maxlength="100" value="${esc(cartNote)}"></label>
@@ -352,10 +358,10 @@ function openCart(){
 /* 內用＋外帶：每一份記一個「是否外帶」 */
 function togoOf(c){const it=items.find(i=>i.name===c.name)||{};let a=Array.isArray(c.togo)?c.togo.slice(0,c.qty):[];while(a.length<c.qty)a.push(false);if(it.dineOnly)a=a.map(()=>false);c.togo=a;return a}
 const dineOnlyIn=()=>cart.filter(c=>(items.find(i=>i.name===c.name)||{}).dineOnly).map(c=>c.name);
-function unitRows(){return cart.map((c,i)=>{const it=items.find(x=>x.name===c.name)||{};const t=togoOf(c);
-  return t.map((v,j)=>`<div class="cu"><div class="t"><b>${esc(c.name)}</b><small>${esc([desc(c),c.qty>1?'第 '+(j+1)+' 份':''].filter(Boolean).join('・'))}</small></div>
-    <div class="pills">${it.dineOnly?'<span class="dis">限內用</span>':`<button type="button" data-tg="${i}-${j}" data-v="0" class="${!v?'on':''}" aria-pressed="${!v}">內用</button><button type="button" data-tg="${i}-${j}" data-v="1" class="${v?'on to':''}" aria-pressed="${v}">外帶</button>`}</div>
-    <div class="s">${money(unitOf(c))}</div></div>`).join('')}).join('')}
+function pillRows(c,i){const it=items.find(x=>x.name===c.name)||{};const t=togoOf(c);
+  const pill=(v,j)=>it.dineOnly?'<span class="dis">限內用</span>':`<button type="button" data-tg="${i}-${j}" data-v="0" class="${!v?'on':''}" aria-pressed="${!v}">內用</button><button type="button" data-tg="${i}-${j}" data-v="1" class="${v?'on to':''}" aria-pressed="${v}">外帶</button>`;
+  if(it.dineOnly)return `<div class="pr1"><span>${c.qty>1?'全部 '+c.qty+' 份':''}</span><div class="pills">${pill(false,0)}</div></div>`;
+  return t.map((v,j)=>`<div class="pr1"><span>${c.qty>1?'第 '+(j+1)+' 份':''}</span><div class="pills">${pill(v,j)}</div></div>`).join('')}
 function showErr(t){$('cErr').innerHTML=`<div class="err">${esc(t)}</div>`}
 
 const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
