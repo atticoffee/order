@@ -248,6 +248,9 @@ body.out .view,body.out #logout,body.out #sound{display:none}
 .pwtxt{color:#9a5b00;font-weight:700}
 .lvro{background:var(--soft);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .lvro div{display:flex;gap:12px;align-items:baseline}.lvro span{flex:none;width:3em;color:var(--mute);font-size:14px}.lvro b{font-weight:600;word-break:break-all}
+.tsw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;max-width:360px}
+.tsw button{min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:17px;font-weight:700;color:var(--mute)}
+.tsw button.on{border-color:var(--ok);background:#e4f1e6;color:var(--ok)}
 </style>
 <div id="modal"></div>
 
@@ -625,7 +628,7 @@ async function syncPreview(){
       ${r.missing.length?`<h4>點餐菜單有、但這次同步沒有的 ${r.missing.length} 項</h4><label class="ck" style="font-weight:700"><input type="checkbox" id="sDel" ${r.total?'checked':''} ${r.total?'':'disabled'}>一併刪除這些品項（例如之前的範例菜單）</label><ul>${li(r.missing)}</ul>`:''}
       ${r.keptHidden?`<p class="sync" style="text-align:left">${r.keptHidden} 個你隱藏過的品項會繼續隱藏。</p>`:''}
       ${(r.skipped||[]).length?`<p class="sync" style="text-align:left">${r.skipped.length} 個你刪除過的品項不會加回來：${esc(r.skipped.join('、'))}</p>`:''}
-      <p class="sync" style="text-align:left">${r.same} 項沒有變動。新品項的品名會自動去掉 Loyverse 的編號（例如「3-03拿鐵」→「拿鐵」），H／I 會變成熱／冰選項。已經有的品項只會更新價格、冷熱和選項（以 Loyverse 為準），你排好的順序、分類、品名、說明、售完、隱藏都會保留。</p><p class="err" id="serr"></p></div>
+      <p class="sync" style="text-align:left">${r.same} 項沒有變動。新品項的品名會自動去掉 Loyverse 的編號（例如「3-03拿鐵」→「拿鐵」），H／I 會變成熱／冰選項。已經有的品項只會更新價格和選項（以 Loyverse 為準），冷熱保留你在後台的設定，你排好的順序、分類、品名、說明、售完、隱藏都會保留。</p><p class="err" id="serr"></p></div>
      <div class="sf"><button class="undo" id="sNo" style="flex:1">取消</button>${r.total?'<button class="pay" id="sOk" style="flex:2">確定套用</button>':''}</div></div></div>`;
     document.body.style.overflow='hidden';
     $('mx').onclick=close;$('sNo').onclick=close;$('scrim').onclick=e=>{if(e.target.id==='scrim')close()};
@@ -649,8 +652,10 @@ function editItem(m){
     ${/手沖/.test(d.cat)||d.flavor?`<div class="fl">風味象限 <small>客人頁的手沖風味地圖，這支豆子放在哪一格</small>
       <div class="qpick" id="fQuad" role="radiogroup" aria-label="風味象限">${[['TL','清爽・酸甜'],['TR','清爽・溫順'],['BL','厚實・酸甜'],['BR','厚實・溫順']].map(([q,l])=>`<label><input type="radio" name="fq" value="${q}" ${quadOf(d.flavor)===q?'checked':''}><span>${l}</span></label>`).join('')}</div>
       <label class="ck" style="margin-top:4px"><input type="radio" name="fq" value="" ${quadOf(d.flavor)?'':'checked'}>不放進風味地圖</label></div>`:''}
-    <div class="fl">冷熱、選項 <small>跟著 Loyverse，要修改請到 Loyverse 改，再按「同步 Loyverse」</small>
-      <div class="lvro"><div><span>冷熱</span><b>${({H:'只有熱',I:'只有冰',HI:'熱／冰可選'})[String(d.temp||'').toUpperCase()]||'不分'}</b></div><div><span>選項</span><b>${d.opts?esc(d.opts):'沒有'}</b></div></div></div>
+    <div class="fl">冷熱 <small>兩個都選＝客人可以選熱或冰；都不選＝不分冷熱（例如甜點）</small>
+      <div class="tsw" id="fTemp"><button type="button" data-t="H" aria-pressed="${/H/i.test(d.temp||'')}" class="${/H/i.test(d.temp||'')?'on':''}">熱</button><button type="button" data-t="I" aria-pressed="${/I/i.test(d.temp||'')}" class="${/I/i.test(d.temp||'')?'on':''}">冰</button></div></div>
+    <div class="fl">選項 <small>口味、加料等，跟著 Loyverse 的「加料」設定，要修改請到 Loyverse 改，再按「同步 Loyverse」</small>
+      <div class="lvro"><b>${d.opts?esc(d.opts):'沒有'}</b></div></div>
     <label class="ck"><input type="checkbox" id="fDine" ${d.dineOnly?'checked':''}>限內用</label>
     <label class="ck"><input type="checkbox" id="fOut" ${d.out?'checked':''}>今日售完（客人看得到，顯示灰色「售完」）</label>
     <label class="ck"><input type="checkbox" id="fHide" ${d.hidden?'checked':''}>隱藏（客人完全看不到，例如季節限定下架）</label>
@@ -664,10 +669,12 @@ function editItem(m){
   $('ef').oninput=pv;pv();
 
 
+  $('fTemp').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'))};
   $('ef').onsubmit=e=>{e.preventDefault();$('fSave').click()};
   $('fSave').onclick=async()=>{
     if(!$('ef').reportValidity())return;
-    const data={cat:$('fCat').value.trim(),name:$('fName').value.trim(),price:+$('fPrice').value,temp:d.temp,desc:$('fDesc').value.trim(),opts:d.opts||'',dineOnly:$('fDine').checked,hidden:$('fHide').checked,flavor:$('fQuad')?(modal.querySelector('input[name=fq]:checked')||{}).value||'':undefined,out:$('fOut').checked};
+    const tsel=[...modal.querySelectorAll('#fTemp .on')].map(x=>x.dataset.t).join('');
+    const data={cat:$('fCat').value.trim(),name:$('fName').value.trim(),price:+$('fPrice').value,temp:tsel,desc:$('fDesc').value.trim(),opts:d.opts||'',dineOnly:$('fDine').checked,hidden:$('fHide').checked,flavor:$('fQuad')?(modal.querySelector('input[name=fq]:checked')||{}).value||'':undefined,out:$('fOut').checked};
     const b=$('fSave');b.disabled=true;b.textContent='儲存中…';
     try{await call('saveItem',pin,m?m.row:null,m?m.name:'',data);close();loadMenu()}
     catch(err){b.disabled=false;b.textContent='儲存';$('ferr').textContent=err.message}

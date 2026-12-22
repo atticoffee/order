@@ -276,7 +276,7 @@ function openItem(it){
   open(it.name,`${it.desc?`<p style="color:var(--mute);margin:12px 0 0;white-space:pre-line">${esc(it.desc)}</p>`:''}
    ${multiT?`<div class="grp"><h4>冷熱<span class="req">必選</span></h4><div class="chips">${it.temps.map(t=>`<label><input type="radio" name="tp" value="${t}"><span>${t}</span></label>`).join('')}</div></div>`:''}
    ${it.groups.map((g,gi)=>`<div class="grp"><h4>${esc(g.name)}<span class="req">必選</span></h4><div class="chips">${g.choices.map((c,ci)=>`<label><input type="radio" name="g${gi}" value="${esc(c.name)}" ${ci===0?'checked':''}><span>${esc(c.name)}${c.price?`<em>+${money(c.price)}</em>`:''}</span></label>`).join('')}</div></div>`).join('')}
-   <label class="fl">備註（非必填）<input id="iNote" maxlength="60" placeholder="例如：少冰、不要糖"></label>`,
+   <label class="fl">備註（非必填）<input id="iNote" maxlength="60"></label>`,
    `<div class="qty"><button id="qm" aria-label="減少">−</button><b id="qn">1</b><button class="p" id="qp" aria-label="增加">+</button></div><button class="btn" id="iAdd" style="flex:1">加入 · <span id="iTot">${money(it.price)}</span></button>`);
   const pick=()=>({temp:multiT?(modal.querySelector('input[name=tp]:checked')?.value||''):(it.temps[0]||''),opts:it.groups.map((g,gi)=>modal.querySelector(`input[name=g${gi}]:checked`)?.value||g.choices[0].name)});
   const upd=()=>{$('qn').textContent=qty;$('iTot').textContent=money(unitOf({name:it.name,...pick()})*qty)};
