@@ -251,6 +251,7 @@ body.out .view,body.out #logout,body.out #sound{display:none}
 .tsw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;max-width:360px}
 .tsw button{min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:17px;font-weight:700;color:var(--mute)}
 .tsw button.on{border-color:var(--ok);background:#e4f1e6;color:var(--ok)}
+.tgo{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;background:#f3e4d2;color:#7a4a2c;border-radius:6px;padding:1px 6px;vertical-align:2px}
 </style>
 <div id="modal"></div>
 
@@ -399,7 +400,7 @@ function openCheckout(o){
      <div class="sb">
       ${anySingle?`<label class="ck big"><input type="checkbox" id="kAll" ${allStored?'checked':''}>扣儲值：所有單品咖啡 0 元</label>`:''}
       <div class="cups">${cups.map((c,n)=>{const k=adj[c.key]||'';const opts=['',...(c.single?['stored']:[]),...(c.drink?['pass']:[]),...(c.single?['beans','refill']:[])];
-        return `<div class="cup"><div class="cn"><b>${esc(c.l.name)}${c.l.temp?'（'+esc(c.l.temp)+'）':''}</b>${c.l.qty>1?`<small>第 ${+c.key.split('-')[1]+1} 杯</small>`:''}${c.combo&&!k?`<small class="cbt">加購折${c.combo}</small>`:''}<span class="cp ${k||c.combo?'chg':''}">${k||c.combo?`<s>${money(c.unit)}</s> `:''}${money(price(c))}</span></div>
+        return `<div class="cup"><div class="cn"><b>${esc(c.l.name)}${c.l.temp?'（'+esc(c.l.temp)+'）':''}${c.l.togo===true?'<span class="tgo">外帶</span>':''}</b>${c.l.qty>1?`<small>第 ${+c.key.split('-')[1]+1} 杯</small>`:''}${c.combo&&!k?`<small class="cbt">加購折${c.combo}</small>`:''}<span class="cp ${k||c.combo?'chg':''}">${k||c.combo?`<s>${money(c.unit)}</s> `:''}${money(price(c))}</span></div>
         ${opts.length<2?'':`<div class="kseg">${opts.map(x=>`<button type="button" data-c="${n}" data-k="${x}" class="${k===x?'on':''}" ${x==='pass'&&k!=='pass'&&nPass>=adjCfg.passMax?'disabled':''}>${KLABEL[x]}</button>`).join('')}</div>`}</div>`}).join('')}</div>
       ${nPass?`<p class="sync" style="text-align:left;margin-top:12px">月卡已扣 ${nPass} 杯（最多 ${adjCfg.passMax} 杯）</p>`:''}
       <p class="sync" style="text-align:left;margin-top:12px">加購甜點折扣只跟「原價」的手沖單品配對。扣儲值、續杯半價會用 Loyverse 的折扣記錄；買豆優惠會改記「${esc(adjCfg.names.beans||'買豆加碼手沖單品')}」；月卡記品項、金額 0 元。</p>
@@ -431,7 +432,7 @@ function openDetail(o){
       return `<div class="dr"><div class="dn">${esc(d.n)} <small>×${d.q}</small>${d.k?`<span class="dk">${esc(d.k)}</span>`:''}</div><div class="dp">${chg?`<s>${money(d.o)}</s>`:''}<b>${money(d.p)}</b></div></div>`}).join('');
   }else if(o.lines&&o.lines.length){
     rows=o.lines.map(l=>{const sub=(Number(l.unit)||0)*l.qty;orig+=sub;const op=(l.opts||[]).join('、');
-      return `<div class="dr"><div class="dn">${esc(l.name)}${l.temp?'（'+esc(l.temp)+'）':''}${op?' <small>'+esc(op)+'</small>':''} <small>×${l.qty}</small></div><div class="dp"><b>${money(sub)}</b></div></div>`}).join('');
+      return `<div class="dr"><div class="dn">${esc(l.name)}${l.temp?'（'+esc(l.temp)+'）':''}${l.togo===true?'<span class="tgo">外帶</span>':''}${op?' <small>'+esc(op)+'</small>':''} <small>×${l.qty}</small></div><div class="dp"><b>${money(sub)}</b></div></div>`}).join('');
   }else rows=String(o.items).split('\n').filter(Boolean).map(l=>`<div class="dr"><div class="dn">${esc(l)}</div></div>`).join('');
   const paidAmt=o.paidAmt!=null?o.paidAmt:paidSum;
   const base=orig||o.total;
