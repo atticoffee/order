@@ -1,33 +1,359 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2f2c2a">
 <title>Atti 咖啡研究工坊｜線上點餐</title>
-<meta name="description" content="Atti 咖啡研究工坊線上點餐：手機點餐，到櫃檯結帳。">
+<meta name="theme-color" content="#ffffff">
+<meta name="claude:search" content="咖啡店的手機線上點餐頁，菜單來自 Google 試算表。客人依分類瀏覽飲品與甜點、選冷熱與口味、加入購物車，送出後得到取餐號碼與結帳單，再到櫃檯付款。深色黑板風格，類似掃碼點餐。">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-  html,body{margin:0;height:100%;background:#2f2c2a;overflow:hidden}
-  #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#f6f3ef}
-  #wait{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-        color:#f3d46a;font:700 18px/1.4 "Noto Sans TC",system-ui,sans-serif;background:#2f2c2a;transition:opacity .3s}
-  #wait i{width:36px;height:36px;border-radius:50%;border:4px solid #ffffff33;border-top-color:#e2557f;animation:spin 1s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  @media (prefers-reduced-motion:reduce){#wait i{animation:none}}
+:root{color-scheme:light;--bg:#fffdf9;--card:#fff;--ink:#23303d;--mute:#6b7785;--line:#e6ebf0;--board:#4a3427;--pink:#8a5a3b;--pink2:#7a4a2c;--cyan:#5bb0e8;--blue2:#2b78b8;--yel:#f6b63c;--yel2:#a86f08;--soft:#eef5fb}
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.wrap{max-width:680px;margin:0 auto}.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="wait"><i></i>菜單載入中…</div>
-<!-- 點餐系統本體（Google Apps Script）。要換網址只改這一行 -->
-<iframe id="app" title="Atti 線上點餐"
-  src="https://script.google.com/macros/s/AKfycbz3B4LV1R_EWHS7a82lTQ7dMaLNri-DYcEWn-tH4OO1BcBAR8cPIAhPn4jjuyQ6g_G2/exec"
-  allow="clipboard-write"></iframe>
+
+<style>
+.top{background:#fff;color:var(--ink);padding:18px 16px 20px;border-bottom:4px solid var(--pink)}
+.top h1{margin:0;font-size:34px;font-weight:900;line-height:1.05;letter-spacing:.5px}
+.top h1 span{color:var(--pink2)}
+.top h1 .logo{display:block;width:min(340px,82%);height:auto;margin:2px 0 4px}
+.top p{margin:10px 0 0;font-size:15px;line-height:1.6;color:#4d5d6e}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.mode button{border:2px solid #4a342733;background:#ffffffb3;border-radius:14px;padding:10px;color:var(--board);font-weight:700;font-size:17px;min-height:50px}
+.mode button.on{background:var(--blue2);color:#fff;border-color:var(--blue2)}
+.cats{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.cats .row{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
+.cats button{flex:none;padding:8px 15px;border-radius:99px;font-size:15px;color:var(--mute);min-height:40px}
+.cats button.on{background:var(--blue2);color:#fff;font-weight:700}
+.sec h2{margin:22px 16px 8px;font-size:21px;font-weight:900;display:flex;align-items:center;gap:8px}
+.sec h2::before{content:"";width:6px;height:20px;border-radius:3px;background:var(--pink)}
+.list{background:var(--card);margin:0 12px;border-radius:16px;overflow:hidden}
+.item{display:flex;gap:12px;align-items:center;padding:13px 16px;border-top:1px solid var(--line);width:100%;text-align:left}
+.item:first-child{border-top:0}
+.item .t{flex:1}
+.item h3{margin:0;font-size:17px;font-weight:700;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.item p{margin:1px 0 0;font-size:13px;color:var(--mute);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pr{font-weight:700;margin-top:2px}
+.tg{font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;border:1px solid currentColor}
+.tg.h{color:#d9643a}.tg.i{color:#2a9db0}.tg.d{color:var(--mute)}
+.add{flex:none;width:38px;height:38px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;font-size:24px;line-height:1}
+.out{opacity:.45}.out .add{background:var(--mute);width:auto;font-size:13px;padding:0 12px;border-radius:99px}
+.fmap{margin:4px 12px 6px;background:#faf6f1;border-radius:18px;padding:8px 6px 6px;color:var(--ink);box-shadow:inset 0 0 0 1.5px #ebe0d4}
+.fl-t,.fl-b{text-align:center;font-size:15px;font-weight:900;letter-spacing:3px}
+.fl-t{color:var(--blue2)}.fl-b{color:var(--pink2)}
+.fmid{display:flex;align-items:stretch;gap:4px}
+.fl-l,.fl-r{writing-mode:vertical-rl;align-self:center;font-size:15px;font-weight:900;letter-spacing:3px}
+.fl-l{color:var(--yel2)}.fl-r{color:#4f9a3a}
+.fgrid{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:12px;overflow:hidden}
+.fq{display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:6px;padding:10px 6px;min-height:96px}
+.fq.qTL{border-right:2px solid var(--cyan);border-bottom:2px solid var(--yel)}
+.fq.qTR{border-bottom:2px solid #8cc876}
+.fq.qBL{border-right:2px solid var(--pink)}
+.fgrid .fc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;line-height:1.2;text-align:center;background:#fff;border:1.5px solid #e8ddd1;border-radius:10px;padding:3px 6px;color:var(--yel2);pointer-events:none}
+.bean{background:#fff;border:1.5px solid #e8ddd1;box-shadow:0 1px 3px #4a342712;border-radius:12px;padding:5px 8px;color:var(--ink);text-align:center;line-height:1.2;min-height:44px;max-width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.bean small{font-size:10px;color:var(--yel2)}.bean b{font-size:13px;color:#1f1f1f;font-weight:500;overflow-wrap:anywhere}.bean em{font-style:normal;font-size:11px;color:var(--mute)}
+.bean:focus-visible{outline:3px solid var(--cyan)}
+.bean.off{opacity:.4}
+.promo{margin:-2px 12px 12px;padding:14px 16px;border-radius:14px;background:#f6ede4;color:var(--ink);display:flex;flex-direction:column;gap:3px;border-left:5px solid var(--pink)}
+.promo b{font-size:18px;font-weight:900;color:var(--pink2);line-height:1.3;text-wrap:balance}
+.promo span{font-size:15px;font-weight:500}
+.promo span.pm{font-size:13px;color:var(--mute);font-weight:700;letter-spacing:.5px}
+.tg.cb{color:var(--pink2)}
+.cbline{display:flex;justify-content:space-between;color:var(--pink2);font-weight:700;padding:10px 0 0}
+.cbhint{font-size:14px;color:var(--pink2);padding:10px 0 0}
+.fhint{margin:0 16px 10px;font-size:12px;color:var(--mute)}
+.n{flex:none;background:var(--board);color:#fff;font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px}
+.state{padding:60px 20px;text-align:center;color:var(--mute)}
+.foot{font-size:12px;color:var(--mute);text-align:center;margin:20px 0 120px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:18;padding:12px 16px calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+.bar button{pointer-events:auto;max-width:648px;margin:0 auto;width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--pink);color:#fff;border-radius:16px;padding:15px 20px;font-weight:700;font-size:17px;box-shadow:0 8px 24px #4a342740}
+.bar b{color:#fff}
+.bar .mineb{background:#fff;color:var(--pink);box-shadow:0 8px 24px #4a342726,inset 0 0 0 2px var(--pink)}.bar .mineb b{color:var(--pink)}
+.mo{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line);min-height:56px}
+.mo .t{flex:1}.mo b{font-size:18px}.mo small{display:block;color:var(--mute);font-size:13px}
+.stt{font-size:13px;font-weight:700;border-radius:99px;padding:3px 10px;background:var(--soft)}
+.stt.paid{background:#3f8a4c;color:#fff}.stt.wait{background:var(--yel);color:#3a2a05}
+</style>
+<header class="top"><div class="wrap">
+  <h1 id="shop"><img class="logo" alt="Atti 咖啡研究工坊" src="data:image/png;base64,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"></h1>
+  <p id="notice">菜單載入中…</p>
+  <div class="mode" id="mode"><button data-m="內用" class="on">內用</button><button data-m="外帶">外帶</button></div>
+</div></header>
+<nav class="cats"><div class="wrap row" id="cats"></div></nav>
+<main class="wrap"><div id="menu"><div class="state">菜單載入中…</div></div>
+<p class="foot" id="foot"></p></main>
+<div class="bar hide" id="bar"><button id="barBtn"><span id="barQty"></span><b id="barSum"></b></button></div>
+<div class="bar hide" id="mine"><button id="mineBtn" class="mineb"><span id="mineTxt">我的結帳單</span><b>查看</b></button></div>
+
+<style>
+.scrim{position:fixed;inset:0;z-index:40;background:#000a;display:flex;align-items:flex-end;justify-content:center;animation:fd .2s}
+.sheet{background:var(--card);width:100%;max-width:680px;max-height:92vh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}@keyframes fd{from{opacity:0}}
+.sh{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.sh h2{flex:1;margin:0;font-size:20px;font-weight:900}
+.x{width:44px;height:44px;border-radius:12px;font-size:24px;background:var(--soft)}
+.sb{overflow-y:auto;padding:4px 18px 18px;flex:1}
+.sf{border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center}
+.grp{padding:14px 0;border-bottom:1px solid var(--line)}
+.grp h4{margin:0 0 8px;font-size:16px;display:flex;gap:8px;align-items:center}
+.req{background:var(--pink);color:#fff;font-size:11px;padding:1px 6px;border-radius:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative}
+.chips input{position:absolute;opacity:0;inset:0}
+.chips span{display:block;border:2px solid var(--line);border-radius:12px;padding:9px 16px;min-height:44px;font-weight:500}
+.chips input:checked+span{border-color:var(--pink);background:var(--soft);color:var(--pink2);font-weight:700}
+.chips input:focus-visible+span{outline:3px solid var(--pink);outline-offset:2px}
+.chips em{font-style:normal;font-size:13px;color:var(--mute);margin-left:4px}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);font-size:20px;line-height:1}
+.qty button.p{background:var(--board);border-color:var(--board);color:#fff}
+.qty b{min-width:28px;text-align:center;font-size:18px}
+.btn{padding:12px 18px;border-radius:14px;background:var(--pink);color:#fff;font-weight:700;min-height:50px;font-size:17px}
+.btn.g{background:var(--soft);color:var(--ink)}
+.btn:disabled{opacity:.5}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;margin:14px 0 0}
+.fl input,.fl textarea,.fl select{font-size:16px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;width:100%}
+.ci{display:flex;gap:10px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}
+.ci .t{flex:1}.ci h4{margin:0;font-size:16px}.ci p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.ci .s{font-weight:700;min-width:56px;text-align:right}
+.tot{display:flex;justify-content:space-between;font-size:19px;font-weight:900;padding:14px 0 4px}
+.err{background:#fff0ef;color:#b3261e;border-radius:12px;padding:10px 14px;font-size:14px;margin-top:12px}
+/* 結帳單 */
+.ticket{background:#fff;color:var(--ink);border:2px solid #eadfd3;box-shadow:0 4px 14px #4a342714;border-radius:20px;padding:22px 20px;margin:16px 0 6px;text-align:center}
+.ticket small{color:var(--mute);font-size:14px}
+.ticket .big{font-size:56px;font-weight:900;line-height:1;color:var(--pink2);margin:10px 0 8px}
+.ticket .m{display:inline-block;background:#f3e4d2;color:#4a3427;border-radius:99px;padding:3px 14px;font-weight:700}
+.rows{text-align:left;margin-top:18px;border-top:1px dashed #d9cbbd;padding-top:12px}
+.rows div{display:flex;gap:10px;padding:5px 0;font-size:17px}
+.rows div span:first-child{flex:1}.rows div span+span{flex:none;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rows .sum{border-top:1px dashed #d9cbbd;margin-top:8px;padding-top:12px;font-size:22px;font-weight:900}
+.rows .sum b{color:var(--pink2)}
+.hint{text-align:center;font-weight:700;font-size:17px;margin:12px 0 0;color:var(--pink2)}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;z-index:60;font-size:15px;animation:fd .2s;white-space:nowrap}
+</style>
+<div id="modal"></div>
+
 <script>
-  document.getElementById('app').addEventListener('load', function () {
-    var w = document.getElementById('wait');
-    w.style.opacity = 0;
-    setTimeout(function () { w.remove(); }, 300);
-  });
+{
+const DEMO=/*DEMO*/null;
+const PRE=/*PRE*/null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+Number(n).toLocaleString('zh-TW');
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// 點餐系統（Google Apps Script）網址：網頁放在 GitHub 時，菜單和訂單都經由這裡
+const API='https://script.google.com/macros/s/AKfycbz3B4LV1R_EWHS7a82lTQ7dMaLNri-DYcEWn-tH4OO1BcBAR8cPIAhPn4jjuyQ6g_G2/exec';
+const gas=!!(window.google&&google.script&&google.script.run);
+const live=gas||!DEMO;
+function call(fn,arg,ok,fail){
+  fail=fail||function(){};
+  if(gas){const r=google.script.run.withSuccessHandler(ok).withFailureHandler(fail);r[fn](arg);return}
+  let p;
+  if(fn==='getMenu')p=fetch(API+'?api=menu');
+  else if(fn==='orderStatus')p=fetch(API+'?api=status&nos='+encodeURIComponent(arg.join(',')));
+  else p=fetch(API,{method:'POST',body:JSON.stringify({fn:fn,arg:arg})});
+  p.then(r=>r.json()).then(d=>{if(!d||d.error)throw new Error(d&&d.error||'連線失敗，請再試一次');ok(d.ok)})
+   .catch(e=>fail(/Failed to fetch|NetworkError|Load failed/i.test(String(e&&e.message))?new Error('網路不穩，請再試一次'):e));
+}
+
+let preview=false;
+try{localStorage.removeItem('atti.last')}catch(e){}
+let S={},items=[],cats=[],cart=store.get('atti.cart',[]),mode=store.get('atti.mode','內用'),cur=-1;
+
+/* 跟 Code.gs 的 parseRow_ 同一套規則 */
+function parseRow(r){
+  const t=String(r[3]||'').toUpperCase(),temps=[];
+  if(t.includes('H')||t.includes('熱'))temps.push('熱');
+  if(t.includes('I')||t.includes('冰'))temps.push('冰');
+  const groups=String(r[5]||'').split(/[;；\n]/).map(s=>s.trim()).filter(Boolean).map(s=>{
+    const i=s.search(/[:：]/);
+    const choices=(i>=0?s.slice(i+1):s).split(/[、,，]/).map(c=>c.trim()).filter(Boolean).map(c=>{const m=c.match(/[(（]\s*\+?\s*(\d+)\s*[)）]\s*$/);return{name:m?c.slice(0,m.index).trim():c,price:m?+m[1]:0}});
+    return{name:i>=0?s.slice(0,i).trim():'選項',choices};
+  }).filter(g=>g.choices.length);
+  const yes=v=>v===true||/^(是|y|yes|true|v|✓|1)$/i.test(String(v).trim());
+  return{flavor:quadOf(r[8]),cat:String(r[0]).trim(),name:String(r[1]).trim(),price:+r[2]||0,temps,desc:String(r[4]||''),groups,dineOnly:yes(r[6]),out:yes(r[7])};
+}
+
+function boot(data){
+  S=data.settings||{};
+  items=data.rows.map(parseRow).filter(i=>i.name);
+  cats=[...new Set(items.map(i=>i.cat))];
+  // 移除購物車中已不存在或價格變動的品項
+  cart=cart.filter(c=>items.some(i=>i.name===c.name));
+  $('shop').querySelector('img').alt=S['店名']||'線上點餐';
+  $('notice').textContent=S['公告']||'點完餐請持手機畫面到櫃檯結帳。';
+  if(String(S['開放點餐']).trim()==='否'){$('notice').textContent='目前暫停線上點餐，請至櫃檯點餐，謝謝！';}
+  $('foot').textContent=!live?'預覽模式：菜單為範例資料，下單不會送出':preview?'店員預覽模式：可以試點，訂單不會送出':'';
+  render();
+}
+function render(){
+  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  $('cats').innerHTML=['全部',...cats].map((c,i)=>`<button data-c="${i-1}" class="${cur===i-1?'on':''}">${esc(c)}</button>`).join('');
+  const show=cur<0?cats:[cats[cur]];
+  const cb=CB(),hasCombo=cb.amount>0&&items.some(isComboDessert);
+  // 文案可在設定分頁「加購文案甜點」「加購文案手沖」改（換行分段，第一行是標題）；{折扣} 會換成金額、{甜點} 換成甜點名稱
+  const fill=t=>String(t).replace(/\{折扣\}/g,cb.amount).replace(/\{甜點\}/g,cb.words.join('・'));
+  const promoBox=t=>{const ls=fill(t).split(/\n/).map(x=>x.trim()).filter(Boolean);return `<div class="promo"><b>${esc(ls[0]||'')}</b>${ls.slice(1).map((x,i)=>`<span class="${i===ls.length-2?'pm':''}">${esc(x)}</span>`).join('')}</div>`};
+  const promo=c=>!hasCombo?'':isSingleCat(c)?promoBox(S['加購文案手沖']||'點一杯手沖，再選一份喜歡的甜點，現折 ${折扣}！\n{甜點}｜結帳自動折抵'.replace('${折扣}','$'+'{折扣}'))
+    :items.some(i=>i.cat===c&&isComboDessert(i))?promoBox(S['加購文案甜點']||'好咖啡，也要有甜點相伴。\n手沖單品搭配指定甜點，加購現折 ${折扣}\n{甜點}｜結帳自動折抵'.replace('${折扣}','$'+'{折扣}')):'';
+  $('menu').innerHTML=show.map(c=>`<section class="sec"><h2>${esc(c)}</h2>${promo(c)}${flavorMap(c)}<div class="list">${items.filter(i=>i.cat===c).map(it=>{
+    const n=cart.filter(x=>x.name===it.name).reduce((a,x)=>a+x.qty,0);
+    const off=it.out||(it.dineOnly&&mode==='外帶');
+    const tags=(hasCombo&&isComboDessert(it)?`<span class="tg cb">加購折${cb.amount}</span>`:'')+it.temps.map(t=>`<span class="tg ${t==='熱'?'h':'i'}">${t}</span>`).join('')+(it.dineOnly?'<span class="tg d">限內用</span>':'');
+    return`<button class="item ${off?'out':''}" data-n="${esc(it.name)}"><div class="t"><h3>${esc(it.name)}${tags}</h3>${it.desc?`<p>${esc(it.desc)}</p>`:''}<div class="pr">${money(it.price)}</div></div>${n?`<span class="n">×${n}</span>`:''}<span class="add">${it.out?'售完':it.dineOnly&&mode==='外帶'?'限內用':'+'}</span></button>`}).join('')}</div></section>`).join('');
+  const q=cart.reduce((a,c)=>a+c.qty,0);
+  $('bar').classList.toggle('hide',!q);
+  const mo=myOrders();$('mine').classList.toggle('hide',!!q||!mo.length);
+  $('mineTxt').textContent=mo.length>1?`我的結帳單（今天 ${mo.length} 張）`:'我的結帳單';
+  $('barQty').textContent=`查看購物車（${q}）`;$('barSum').textContent=money(sum());
+}
+/* 風味象限：TL 清爽酸甜、TR 清爽溫順、BL 厚實酸甜、BR 厚實溫順（舊的 x,y 座標也能換算） */
+function quadOf(v){
+  v=String(v||'').trim().toUpperCase();
+  if(/^(TL|TR|BL|BR)$/.test(v))return v;
+  const p=v.split(',').map(Number);
+  if(p.length===2&&p.every(n=>n>=0&&n<=100))return (p[1]<50?'T':'B')+(p[0]<50?'L':'R');
+  return null;
+}
+/* 跟店內黑板一樣：上清爽、下厚實、左酸甜、右溫順（可在設定分頁「象限標籤」改）。分格排列，不會重疊 */
+function flavorMap(c){
+  const its=items.filter(i=>i.cat===c&&i.flavor);
+  if(!its.length)return'';
+  const L=String(S['象限標籤']||'清爽、厚實、酸甜、溫順').split(/[、,，]/).map(x=>x.trim());
+  const short=n=>{n=n.replace(/[（(][^）)]*[）)]\s*$/,'').trim();const k=n.split(/[-－]/);return k.length>1?{t:k.slice(1).join('-'),s:k[0]}:{t:n,s:''}};
+  const cell=q=>{const list=its.filter(i=>i.flavor===q);
+    return `<div class="fq q${q}">${list.map(it=>{const n=short(it.name);const off=it.out||(it.dineOnly&&mode==='外帶');
+      return `<button class="bean ${off?'off':''}" data-n="${esc(it.name)}">${n.s?`<small>${esc(n.s)}</small>`:''}<b>${esc(n.t)}</b><em>${it.out?'售完':'$'+it.price}</em></button>`}).join('')}</div>`};
+  return `<div class="fmap" role="group" aria-label="${esc(c)}風味象限">
+    <div class="fl-t">${esc(L[0]||'')}</div>
+    <div class="fmid"><span class="fl-l">${esc(L[2]||'')}</span>
+      <div class="fgrid">${cell('TL')}${cell('TR')}${cell('BL')}${cell('BR')}</div>
+      <span class="fl-r">${esc(L[3]||'')}</span></div>
+    <div class="fl-b">${esc(L[1]||'')}</div>
+  </div><p class="fhint">點豆子看介紹・越上越清爽、越下越厚實，越左越酸甜、越右越溫順</p>`;
+}
+const unitOf=c=>{const it=items.find(i=>i.name===c.name);if(!it)return 0;let u=it.price;it.groups.forEach((g,gi)=>{const ch=g.choices.find(x=>x.name===c.opts[gi])||g.choices[0];u+=ch.price});return u};
+/* 手沖單品加購甜點折扣（跟 Code.gs 的 comboPlan_ 同一套規則） */
+const CB=()=>{const w=k=>String(S[k]||'').split(/[、,，]/).map(x=>x.trim()).filter(Boolean);
+  return{words:S['加購甜點']?w('加購甜點'):['烤布蕾','布朗尼','鬆餅'],amount:S['加購折扣']===''||S['加購折扣']==null?20:+S['加購折扣']||0,single:S['單品分類']?w('單品分類'):['手沖','單品']}};
+const isSingleCat=cat=>CB().single.some(w=>String(cat||'').indexOf(w)>=0);
+const isComboDessert=it=>it&&!isSingleCat(it.cat)&&CB().words.some(w=>it.name.indexOf(w)>=0);
+function comboCount(){const c=CB();if(!(c.amount>0))return 0;let s1=0,d=0;
+  cart.forEach(x=>{const it=items.find(i=>i.name===x.name);if(!it)return;if(isSingleCat(it.cat))s1+=x.qty;else if(isComboDessert(it))d+=x.qty});return Math.min(s1,d)}
+const comboOff=()=>comboCount()*CB().amount;
+const sum=()=>cart.reduce((a,c)=>a+unitOf(c)*c.qty,0)-comboOff();
+const saveCart=()=>store.set('atti.cart',cart);
+const desc=c=>[c.temp,...c.opts,c.note?'備註:'+c.note:''].filter(Boolean).join('／');
+
+const modal=$('modal');
+const close=()=>{modal.innerHTML='';document.body.style.overflow=''};
+function open(title,body,foot){
+  modal.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh"><h2>${esc(title)}</h2><button class="x" id="mx" aria-label="關閉">×</button></div><div class="sb">${body}</div>${foot?`<div class="sf">${foot}</div>`:''}</div></div>`;
+  document.body.style.overflow='hidden';
+  $('mx').onclick=close;$('scrim').onclick=e=>{if(e.target.id==='scrim')close()};
+}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),1800)}
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+function openItem(it){
+  if(it.out)return toast('這個品項今天售完了');
+  if(it.dineOnly&&mode==='外帶')return toast('此品項限內用');
+  let qty=1;
+  const multiT=it.temps.length>1;
+  open(it.name,`${it.desc?`<p style="color:var(--mute);margin:12px 0 0;white-space:pre-line">${esc(it.desc)}</p>`:''}
+   ${multiT?`<div class="grp"><h4>冷熱<span class="req">必選</span></h4><div class="chips">${it.temps.map(t=>`<label><input type="radio" name="tp" value="${t}"><span>${t}</span></label>`).join('')}</div></div>`:''}
+   ${it.groups.map((g,gi)=>`<div class="grp"><h4>${esc(g.name)}<span class="req">必選</span></h4><div class="chips">${g.choices.map((c,ci)=>`<label><input type="radio" name="g${gi}" value="${esc(c.name)}" ${ci===0?'checked':''}><span>${esc(c.name)}${c.price?`<em>+${money(c.price)}</em>`:''}</span></label>`).join('')}</div></div>`).join('')}
+   <label class="fl">備註（非必填）<input id="iNote" maxlength="60" placeholder="例如：少冰、不要糖"></label>`,
+   `<div class="qty"><button id="qm" aria-label="減少">−</button><b id="qn">1</b><button class="p" id="qp" aria-label="增加">+</button></div><button class="btn" id="iAdd" style="flex:1">加入 · <span id="iTot">${money(it.price)}</span></button>`);
+  const pick=()=>({temp:multiT?(modal.querySelector('input[name=tp]:checked')?.value||''):(it.temps[0]||''),opts:it.groups.map((g,gi)=>modal.querySelector(`input[name=g${gi}]:checked`)?.value||g.choices[0].name)});
+  const upd=()=>{$('qn').textContent=qty;$('iTot').textContent=money(unitOf({name:it.name,...pick()})*qty)};
+  modal.querySelector('.sb').addEventListener('change',upd);
+  $('qm').onclick=()=>{if(qty>1){qty--;upd()}};$('qp').onclick=()=>{qty++;upd()};
+  $('iAdd').onclick=()=>{
+    const p=pick();if(multiT&&!p.temp)return toast('請選擇冷或熱');
+    const note=$('iNote').value.trim();
+    const ex=cart.find(c=>c.name===it.name&&c.temp===p.temp&&c.opts.join()===p.opts.join()&&c.note===note);
+    ex?ex.qty+=qty:cart.push({name:it.name,...p,note,qty});
+    saveCart();close();render();toast(`已加入 ${it.name} ×${qty}`);
+  };
+}
+
+function openCart(){
+  if(!cart.length){close();render();return}
+  const tables=+S['桌號數']||0;
+  open('確認點餐',`${cart.map((c,i)=>`<div class="ci"><div class="t"><h4>${esc(c.name)}</h4>${desc(c)?`<p>${esc(desc(c))}</p>`:''}<div class="qty" style="margin-top:8px"><button data-d="${i}" aria-label="減少">−</button><b>${c.qty}</b><button class="p" data-u="${i}" aria-label="增加">+</button></div></div><div class="s">${money(unitOf(c)*c.qty)}</div></div>`).join('')}
+    ${comboCount()?`<div class="cbline"><span>手沖單品加購甜點折 ${CB().amount} ×${comboCount()}</span><span>−${money(comboOff())}</span></div>`:(cart.some(x=>isSingleCat((items.find(i=>i.name===x.name)||{}).cat))&&CB().amount>0?`<div class="cbhint">再選一份${CB().words.join('、')}，現折 $${CB().amount}！</div>`:'')}
+    <div class="tot"><span>${esc(mode)} · 合計</span><span>${money(sum())}</span></div>
+    ${mode==='內用'&&tables?`<label class="fl">桌號<select id="cTable"><option value="">請選擇</option>${Array.from({length:tables},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label>`:''}
+    <label class="fl">整張單備註（非必填）<input id="cNote" maxlength="100"></label>
+    <div id="cErr"></div>`,
+    `<button class="btn g" id="cMore">繼續點</button><button class="btn" id="cGo" style="flex:1">完成點餐</button>`);
+  modal.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const c=cart[b.dataset.d];if(!--c.qty)cart.splice(b.dataset.d,1);saveCart();openCart()});
+  modal.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{cart[b.dataset.u].qty++;saveCart();openCart()});
+  $('cMore').onclick=()=>{close();render()};
+  $('cGo').onclick=()=>{
+    if(String(S['開放點餐']).trim()==='否')return showErr('目前暫停線上點餐，請至櫃檯點餐');
+    const tb=$('cTable');if(tb&&!tb.value)return showErr('請選擇桌號');
+    const order={mode,table:tb?tb.value:'',note:$('cNote').value.trim(),lines:cart.map(c=>({name:c.name,temp:c.temp,opts:c.opts,note:c.note,qty:c.qty}))};
+    const b=$('cGo');b.disabled=true;b.textContent='送出中…';
+    const ok=r=>{cart=[];saveCart();r.day=todayKey();r.preview=!live||preview;const L=myOrders();L.unshift(r);store.set('atti.orders',L.slice(0,10));render();showTicket(r)};
+    const fail=e=>{b.disabled=false;b.textContent='完成點餐';showErr((e&&e.message||String(e)).replace(/^Error:\s*/,''))};
+    if(live&&!preview)call('submitOrder',order,ok,fail);
+    else setTimeout(()=>ok({no:'001',mode,total:sum(),time:new Date().toTimeString().slice(0,5),lines:cart.map(c=>({text:c.name+(desc(c)?'（'+desc(c)+'）':''),qty:c.qty,sub:unitOf(c)*c.qty})).concat(comboCount()?[{text:'手沖單品加購甜點折'+CB().amount,qty:comboCount(),sub:-comboOff()}]:[])}),400);
+  };
+}
+function showErr(t){$('cErr').innerHTML=`<div class="err">${esc(t)}</div>`}
+
+const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const myOrders=()=>store.get('atti.orders',[]).filter(o=>o&&o.day===todayKey());
+let status={};
+function refreshStatus(cb){
+  const L=myOrders().filter(o=>!o.preview);
+  if(!live||!L.length){cb&&cb();return}
+  call('orderStatus',L.map(o=>o.no),m=>{status=m||{};cb&&cb()},()=>cb&&cb());
+}
+const stOf=o=>{const v=status[o.no];return v===true?'paid':v===false?'wait':v||''};
+const stBadge=o=>{if(o.preview)return'<span class="stt">預覽</span>';const v=stOf(o);return v==='paid'?'<span class="stt paid">已結帳</span>':v==='wait'?'<span class="stt wait">待結帳</span>':v==='cancel'?'<span class="stt">已取消</span>':''};
+function openMine(){
+  const L=myOrders();
+  if(!L.length)return toast('今天還沒有點過餐');
+  if(L.length===1){showTicket(L[0]);return}
+  open('今天的點餐紀錄',L.map((o,i)=>`<button class="mo" data-i="${i}"><div class="t"><b>${money(o.total)}</b><small>${esc(o.time)} · ${esc(o.mode)} · 單號 ${esc(o.no)}</small></div>${stBadge(o)}<span aria-hidden="true">›</span></button>`).join('')+'<p class="foot" style="margin:14px 0 0">紀錄只存在這支手機，隔天會自動清除</p>');
+  modal.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>showTicket(L[+b.dataset.i]));
+  refreshStatus(()=>{if(modal.querySelector('.mo'))modal.querySelectorAll('[data-i]').forEach(b=>{const o=L[+b.dataset.i];const old=b.querySelector('.stt');const h=stBadge(o);if(old)old.outerHTML=h;else if(h)b.querySelector('.t').insertAdjacentHTML('afterend',h)})});
+}
+function showTicket(r){
+  open('請到櫃檯結帳',`<div class="ticket"><small>${esc(S['店名']||'')} · ${esc(r.time)} · 單號 ${esc(r.no)}</small><div class="big">${money(r.total)}</div><span class="m">${esc(r.mode)}</span>
+   <div class="rows">${r.lines.map(l=>`<div><span>${esc(l.text)} ×${l.qty}</span><span>${l.sub<0?'−'+money(-l.sub):money(l.sub)}</span></div>`).join('')}<div class="sum"><span>合計</span><b>${money(r.total)}</b></div></div></div>
+   <p class="hint" id="tHint">請出示此畫面給店員結帳</p>
+   <p class="foot" style="margin:8px 0 0">之後可以按畫面下方的「我的結帳單」再次打開</p>`,`<button class="btn" id="tOk" style="flex:1">好的</button>`);
+  $('tOk').onclick=close;
+  refreshStatus(()=>{const v=stOf(r);if(!$('tHint'))return;if(v==='paid')$('tHint').textContent='這張單已結帳，謝謝！';if(v==='cancel')$('tHint').textContent='這張單已被店家取消，如有疑問請洽櫃檯';});
+}
+
+$('mode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;store.set('atti.mode',mode);
+  if(mode==='外帶'){const n=cart.length;cart=cart.filter(c=>!items.find(i=>i.name===c.name)?.dineOnly);if(cart.length<n){saveCart();toast('已移除限內用品項')}}render()};
+$('cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cur=+b.dataset.c;render();scrollTo({top:$('menu').offsetTop-60})};
+$('menu').onclick=e=>{const b=e.target.closest('[data-n]');if(b)openItem(items.find(i=>i.name===b.dataset.n))};
+$('barBtn').onclick=openCart;
+$('mineBtn').onclick=openMine;
+
+if(gas&&google.script.url)google.script.url.getLocation(l=>{preview=(l.parameter||{}).preview==='1';if(items.length)$('foot').textContent=preview?'店員預覽模式：可以試點，訂單不會送出':''});
+else if(!gas)preview=new URLSearchParams(location.search).get('preview')==='1';
+if(live&&PRE)boot(PRE);
+else if(live){$('menu').innerHTML='<div class="state">菜單載入中…</div>';call('getMenu',null,boot,e=>{$('menu').innerHTML=`<div class="state">菜單載入失敗，請重新整理<br><small>${esc(e&&e.message)}</small></div>`})}
+else if(DEMO)boot(DEMO);
+else $('menu').innerHTML='<div class="state">找不到菜單資料</div>';
+}
 </script>
 </body>
 </html>
