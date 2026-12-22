@@ -314,7 +314,7 @@ async function load(){
     const fresh=seen?list.filter(o=>!o.paid&&!seen.has(o.row+'-'+o.no)).map(o=>o.row+'-'+o.no):[];
     if(fresh.length)beep();
     seen=ids;orders=list;render(new Set(fresh));
-    $('sync').textContent='更新於 '+new Date().toTimeString().slice(0,8)+'・每 10 秒自動更新';
+    $('sync').textContent='更新於 '+new Date().toTimeString().slice(0,8)+'・每 5 秒自動更新';
   }catch(e){
     if(/PIN/.test(e.message)){store.del('atti.pin');pin='';showLogin(e.message)}
     else $('sync').textContent='連線失敗，稍後自動重試（'+e.message+'）';
@@ -350,7 +350,7 @@ function loadPay(){
   }).catch(e=>{payTypes=[];lvWhy=e.message;setLv(false,'Loyverse：連線失敗，結帳不會送進 Loyverse。原因：'+e.message)});
 }
 $('lvst').onclick=loadPay;
-function start(){loadPay();document.body.classList.remove('out');$('login').classList.add('hide');$('board').classList.remove('hide');seen=null;load();clearInterval(timer);timer=setInterval(load,10000)}
+function start(){loadPay();document.body.classList.remove('out');$('login').classList.add('hide');$('board').classList.remove('hide');seen=null;load();clearInterval(timer);timer=setInterval(load,5000)}
 
 $('login').onsubmit=async e=>{e.preventDefault();pin=$('pin').value.trim();if(!pin)return;
   try{await call('getOrders',pin);store.set('atti.pin',pin);start()}catch(err){pin='';$('lerr').textContent=err.message}};
