@@ -314,6 +314,8 @@ function openCart(){
   if(!cart.length){close();render();return}
   const tables=+S['桌號數']||0;
   const mix=mode==='內用＋外帶';
+  // 購物車已經打開時（加減數量、切換用餐方式）保留捲動位置，畫面不會跳回最上面
+  const prevSb=modal.querySelector('[aria-label="確認點餐"] .sb'),keepY=prevSb?prevSb.scrollTop:null;
   open('確認點餐',`<p class="sec" style="margin-top:0">用餐方式</p>
     <div class="seg3" id="cMode">${['內用','外帶','內用＋外帶'].map(m=>`<button type="button" data-m="${m}" class="${mode===m?'on':''}">${m}</button>`).join('')}</div>
     ${mix?`<p class="tip">請在每一份旁邊選內用或外帶</p>`:''}
@@ -327,6 +329,7 @@ function openCart(){
     `<button class="btn g" id="cMore">繼續點</button><button class="btn" id="cGo" style="flex:1">完成點餐</button>`);
   modal.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const c=cart[b.dataset.d];if(!--c.qty)cart.splice(b.dataset.d,1);saveCart();openCart()});
   modal.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{cart[b.dataset.u].qty++;saveCart();openCart()});
+  if(keepY!=null){const sb=modal.querySelector('.sb');if(sb)sb.scrollTop=keepY}
   $('cMore').onclick=()=>{close();render()};
   $('cNote').oninput=e=>{cartNote=e.target.value};
   $('cMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;store.set('atti.mode',mode);openCart()};
