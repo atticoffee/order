@@ -205,8 +205,14 @@ function parseRow(r){
   return{flavor:quadOf(r[8]),cat:String(r[0]).trim(),name:String(r[1]).trim(),price:+r[2]||0,temps,desc:String(r[4]||''),groups,dineOnly:yes(r[6]),out:yes(r[7])};
 }
 
+/* 桌號：設定「桌號」（吧台、A1、A2…）；掃桌上的 QR code（網址 ?t=A3）會自動帶入 */
+const tableList=()=>{const l=String(S['桌號']||'').split(/[、,，;；\n]+/).map(x=>x.trim()).filter(Boolean);if(l.length)return l;const n=+S['桌號數']||0;return Array.from({length:n},(_,i)=>String(i+1))};
+const tlab=t=>/^\d+$/.test(String(t))?t+'桌':String(t);
+let myTable='';try{myTable=sessionStorage.getItem('atti.table')||''}catch(e){}
+{const q=new URLSearchParams(location.search).get('t');if(q){myTable=q.trim();try{sessionStorage.setItem('atti.table',myTable)}catch(e){}}}
 function boot(data){
   S=data.settings||{};
+  if(myTable&&tableList().indexOf(myTable)<0)myTable='';
   items=data.rows.map(parseRow).filter(i=>i.name);
   cats=[...new Set(items.map(i=>i.cat))];
   // 移除購物車中已不存在或價格變動的品項
@@ -312,7 +318,7 @@ function warm(){if(gas||!live||Date.now()-warmAt<120000)return;warmAt=Date.now()
 function openCart(){
   warm();
   if(!cart.length){close();render();return}
-  const tables=+S['桌號數']||0;
+  const tables=tableList();
   const mix=mode==='內用＋外帶';
   // 購物車已經打開時（加減數量、切換用餐方式）保留捲動位置，畫面不會跳回最上面
   const prevSb=modal.querySelector('[aria-label="確認點餐"] .sb'),keepY=prevSb?prevSb.scrollTop:null;
@@ -323,7 +329,7 @@ function openCart(){
     ${cart.map((c,i)=>`<div class="ci"><div class="t"><h4>${esc(c.name)}</h4>${desc(c)?`<p>${esc(desc(c))}</p>`:''}<div class="qty" style="margin-top:8px"><button data-d="${i}" aria-label="減少">−</button><b>${c.qty}</b><button class="p" data-u="${i}" aria-label="增加">+</button></div></div><div class="s">${money(unitOf(c)*c.qty)}</div>${mix?`<div class="pbox">${pillRows(c,i)}</div>`:''}</div>`).join('')}
     ${comboCount()?`<div class="cbline"><span>手沖單品加購甜點折 ${CB().amount} ×${comboCount()}</span><span>−${money(comboOff())}</span></div>`:(cart.some(x=>isSingleCat((items.find(i=>i.name===x.name)||{}).cat))&&CB().amount>0?`<div class="cbhint">再選一份${esc(CB().words.join('、'))}，現折 $${CB().amount}！</div>`:'')}
     <div class="tot"><span>${esc(mode)} · 合計</span><span>${money(sum())}</span></div>
-    ${mode!=='外帶'&&tables?`<label class="fl">桌號<select id="cTable"><option value="">請選擇</option>${Array.from({length:tables},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label>`:''}
+    ${mode!=='外帶'&&tables.length?`<label class="fl">桌號<select id="cTable"><option value="">請選擇</option>${tables.map(t=>`<option value="${esc(t)}" ${t===myTable?'selected':''}>${esc(tlab(t))}</option>`).join('')}</select></label>`:''}
     <label class="fl">整張單備註（非必填）<input id="cNote" maxlength="100" value="${esc(cartNote)}"></label>
     <div id="cErr"></div>`,
     `<button class="btn g" id="cMore">繼續點</button><button class="btn" id="cGo" style="flex:1">完成點餐</button>`);
@@ -332,6 +338,7 @@ function openCart(){
   if(keepY!=null){const sb=modal.querySelector('.sb');if(sb)sb.scrollTop=keepY}
   $('cMore').onclick=()=>{close();render()};
   $('cNote').oninput=e=>{cartNote=e.target.value};
+  if($('cTable'))$('cTable').onchange=e=>{myTable=e.target.value;try{sessionStorage.setItem('atti.table',myTable)}catch(err){}};
   $('cMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;store.set('atti.mode',mode);openCart()};
   modal.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.tg.split('-').map(Number);const c=cart[i];togoOf(c)[j]=b.dataset.v==='1';saveCart();
     b.parentNode.querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.classList.toggle('to',on&&x.dataset.v==='1');x.setAttribute('aria-pressed',on)})});
@@ -349,7 +356,7 @@ function openCart(){
     if(mode==='內用＋外帶'){const t=lines.map(l=>l.togo);if(t.every(x=>!x))eff='內用';else if(t.every(x=>x))eff='外帶';if(eff!==mode){lines.forEach(l=>delete l.togo);lineOf.forEach(x=>x[2]=null)}}
     const order={mode:eff,table:tb?tb.value:'',note:$('cNote').value.trim(),lines};
     const b=$('cGo');b.disabled=true;b.textContent='送出中…';
-    const local={no:'',mode:eff,total:sum(),time:new Date().toTimeString().slice(0,5),lines:lineOf.map(([c,q,t])=>Object.assign({text:c.name+(desc(c)?'（'+desc(c)+'）':''),qty:q,sub:unitOf(c)*q},t===null?{}:{togo:t})).concat(comboCount()?[{text:'手沖單品加購甜點折'+CB().amount,qty:comboCount(),sub:-comboOff()}]:[])};
+    const local={no:'',mode:eff,table:order.table,total:sum(),time:new Date().toTimeString().slice(0,5),lines:lineOf.map(([c,q,t])=>Object.assign({text:c.name+(desc(c)?'（'+desc(c)+'）':''),qty:q,sub:unitOf(c)*q},t===null?{}:{togo:t})).concat(comboCount()?[{text:'手沖單品加購甜點折'+CB().amount,qty:comboCount(),sub:-comboOff()}]:[])};
     const ok=r=>{cart=[];cartNote='';saveCart();r.day=todayKey();r.preview=!live||preview;const L=myOrders();L.unshift(r);store.set('atti.orders',L.slice(0,10));render();showTicket(r)};
     const fail=e=>{openCart();showErr((e&&e.message||String(e)).replace(/^Error:\s*/,''))};
     // 先立刻顯示結帳單（單號產生中），等系統回覆單號再補上；送不出去就回到購物車顯示原因
@@ -387,7 +394,7 @@ function openMine(){
 }
 function showTicket(r){
   const pend=!!r.pending;
-  open(pend?'訂單送出中…':'請到櫃檯結帳',`<div class="ticket"><small>${esc(S['店名']||'')} · ${esc(r.time)} · 單號 ${pend?'<span class="spin" aria-label="產生中"></span>':esc(r.no)}</small><div class="big">${money(r.total)}</div><span class="m">${esc(r.mode)}</span>
+  open(pend?'訂單送出中…':'請到櫃檯結帳',`<div class="ticket"><small>${esc(S['店名']||'')} · ${esc(r.time)} · 單號 ${pend?'<span class="spin" aria-label="產生中"></span>':esc(r.no)}</small><div class="big">${money(r.total)}</div><span class="m">${esc(r.mode)}${r.table?'・'+esc(tlab(r.table)):''}</span>
    <div class="rows">${r.lines.map(l=>`<div><span>${esc(l.text)}${l.togo===true?'<span class="dtg out">外帶</span>':l.togo===false?'<span class="dtg in">內用</span>':''} ×${l.qty}</span><span>${l.sub<0?'−'+money(-l.sub):money(l.sub)}</span></div>`).join('')}<div class="sum"><span>合計</span><b>${money(r.total)}</b></div></div></div>
    <p class="hint" id="tHint">${pend?'正在送出訂單，請稍候…':'請出示此畫面給店員結帳'}</p>
    <p class="foot" style="margin:8px 0 0">之後可以按畫面下方的「我的結帳單」再次打開</p>`,`<button class="btn" id="tOk" style="flex:1" ${pend?'disabled':''}>${pend?'送出中…':'好的'}</button>`);

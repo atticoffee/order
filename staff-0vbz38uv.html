@@ -340,7 +340,7 @@ function render(fresh=new Set()){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const list=tab==='wait'?wait:tab==='paid'?paid:canc;
   $('grid').innerHTML=list.length?list.map(o=>`<article tabindex="0" data-d="${o.row}" data-dn="${esc(o.no)}" class="o ${o.paid?'paid':''} ${o.cancelled&&!o.paid?'canc':''} ${fresh.has(o.row+'-'+o.no)?'new':''}">
-    <div class="oh"><span class="amt">${money(o.paid&&o.paidAmt!=null?o.paidAmt:o.total)}</span>${o.paid&&o.paidAmt!=null&&o.paidAmt!==o.total?`<s class="was">${money(o.total)}</s>`:''}<span class="m">${esc(o.mode)}${o.table?' '+esc(o.table)+'桌':''}</span><span class="tm">${esc(o.time)}</span></div>
+    <div class="oh"><span class="amt">${money(o.paid&&o.paidAmt!=null?o.paidAmt:o.total)}</span>${o.paid&&o.paidAmt!=null&&o.paidAmt!==o.total?`<s class="was">${money(o.total)}</s>`:''}<span class="m">${esc(o.mode)}${o.table?' '+esc(tlab(o.table)):''}</span><span class="tm">${esc(o.time)}</span></div>
     <ul class="it">${String(o.items).split('\n').filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
     ${o.note?`<div class="nt">備註：${esc(o.note)}</div>`:''}
     ${o.receipt?`<div class="rc">已送 Loyverse・收據 ${esc(o.receipt)}${o.paidAmt!=null&&o.paidAmt!==o.total?'・實收 '+money(o.paidAmt):''}</div>`:''}
@@ -416,6 +416,7 @@ function openCheckout(o){
   };
   draw();
 }
+const tlab=t=>/^\d+$/.test(String(t))?t+'桌':String(t);
 /* ---------- 訂單明細：點卡片打開 ---------- */
 function openDetail(o){
   if(o.paid&&o.receipt&&!(o.det&&o.det.length)&&!o._tried){
@@ -441,7 +442,7 @@ function openDetail(o){
   const whyKeys=Object.keys(why);
   modal.innerHTML=`<div class="scrim mid" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="訂單明細"><div class="sh"><h2>單號 ${esc(o.no)} ${st}</h2><button class="x" id="mx" aria-label="關閉">×</button></div>
    <div class="sb">
-    <p class="dmeta">${esc(o.time)}・${esc(o.mode)}${o.table?'・'+esc(o.table)+' 桌':''}</p>
+    <p class="dmeta">${esc(o.time)}・${esc(o.mode)}${o.table?'・'+esc(tlab(o.table)):''}</p>
     <div class="dlist">${rows}</div>
     ${o.note?`<p class="dnote">備註：${esc(o.note)}</p>`:''}
     <div class="dsum">
