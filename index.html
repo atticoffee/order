@@ -16,7 +16,7 @@ try{if(CSS.supports("font","-apple-system-body")){var d=document.createElement("
 :root{color-scheme:light;--bg:#fffdf9;--card:#fff;--ink:#23303d;--mute:#535e6a;--line:#e6ebf0;--board:#4a3427;--pink:#8a5a3b;--pink2:#7a4a2c;--cyan:#5bb0e8;--blue2:#2b78b8;--yel:#f6b63c;--yel2:#a86f08;--soft:#eef5fb}
 
 *{box-sizing:border-box;min-width:0}
-html{font-size:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{touch-action:pan-x pan-y;font-size:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--pink);outline-offset:2px}
@@ -50,6 +50,7 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;bo
 .pr{font-weight:700;margin-top:2px}
 .tg{font-size:0.8125rem;font-weight:700;padding:1px 6px;border-radius:5px;border:1px solid currentColor}
 .tg.h{color:#d9643a}.tg.i{color:#2a9db0}.tg.d{color:#fff;background:var(--pink);border-color:var(--pink)}
+.ac{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px}
 .add{flex:none;width:38px;height:38px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;font-size:1.5rem;line-height:1}
 .out{opacity:.45}.out .add{background:var(--mute);width:auto;font-size:0.9375rem;padding:0 12px;border-radius:99px}
 .fmap{margin:4px 12px 6px;background:#faf6f1;border-radius:18px;padding:8px 6px 6px;color:var(--ink);box-shadow:inset 0 0 0 1.5px #ebe0d4}
@@ -257,7 +258,7 @@ function render(){
     const n=cart.filter(x=>x.name===it.name).reduce((a,x)=>a+x.qty,0);
     const off=it.out;
     const tags=(hasCombo&&isComboDessert(it)?`<span class="tg cb">加購折${cb.amount}</span>`:'')+it.temps.map(t=>`<span class="tg ${t==='熱'?'h':'i'}">${t}</span>`).join('')+(it.dineOnly?'<span class="tg d">限內用</span>':'');
-    return`<button class="item ${off?'out':''}" data-n="${esc(it.name)}"><div class="t"><h3>${esc(it.name)}${tags}</h3>${it.desc?`<p>${esc(it.desc)}</p>`:''}<div class="pr">${money(it.price)}</div></div>${n?`<span class="n">×${n}</span>`:''}<span class="add">${it.out?'售完':it.dineOnly&&mode==='外帶'?'限內用':'+'}</span></button>`}).join('')}</div></section>`).join('');
+    return`<button class="item ${off?'out':''}" data-n="${esc(it.name)}"><div class="t"><h3>${esc(it.name)}${tags}</h3>${it.desc?`<p>${esc(it.desc)}</p>`:''}<div class="pr">${money(it.price)}</div></div><span class="ac"><span class="add">${it.out?'售完':it.dineOnly&&mode==='外帶'?'限內用':'+'}</span>${n?`<span class="n">×${n}</span>`:''}</span></button>`}).join('')}</div></section>`).join('');
   const q=cart.reduce((a,c)=>a+c.qty,0);
   $('bar').classList.toggle('hide',!q);
   const mo=myOrders();$('mine').classList.toggle('hide',!!q||!mo.length);
@@ -467,7 +468,7 @@ let k=1;try{k=Math.min(1.8,Math.max(1,+localStorage.getItem('atti.zoom')||1))}ca
 const apply=()=>{R.style.fontSize=(base*k).toFixed(2)+'px'};if(k!==1)apply();
 let d0=0,k0=1,raf=0;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
 addEventListener('touchstart',e=>{if(e.touches.length===2){d0=dist(e.touches);k0=k}},{passive:true});
-addEventListener('touchmove',e=>{if(e.touches.length!==2||!d0)return;e.preventDefault();
+addEventListener('touchmove',e=>{if(e.touches.length!==2)return;e.preventDefault();if(!d0){d0=dist(e.touches);k0=k;return}
   const nk=Math.min(1.8,Math.max(1,k0*dist(e.touches)/d0));if(Math.abs(nk-k)<.02)return;k=nk;
   if(!raf)raf=requestAnimationFrame(()=>{raf=0;const y=scrollY/Math.max(1,H());apply();scrollTo(0,y*H())})},{passive:false});
 addEventListener('touchend',e=>{if(e.touches.length<2&&d0){d0=0;try{localStorage.setItem('atti.zoom',k)}catch(e){}}},{passive:true});
