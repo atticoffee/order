@@ -160,6 +160,7 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;bo
 .pr1{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
 .pr1+.pr1{border-top:1px dashed #e6dbcf}
 .pr1>span{font-size:14px;color:#6b5a4d;font-weight:600}
+.ci h4 .ed{margin-left:8px;border:0;background:none;color:var(--pink);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:4px 2px;min-height:32px;vertical-align:1px}
 </style>
 <div id="modal"></div>
 
@@ -188,7 +189,7 @@ function call(fn,arg,ok,fail){
 
 let preview=false;
 try{localStorage.removeItem('atti.last')}catch(e){}
-let S={},items=[],cats=[],cart=store.get('atti.cart',[]),mode=store.get('atti.mode','內用'),cur=-1,cartNote='';
+let S={},items=[],cats=[],cart=(()=>{const d=new Date(),k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();return store.get('atti.cartDay','')===k?store.get('atti.cart',[]):[]})(),mode=store.get('atti.mode','內用'),cur=-1,cartNote='';
 if(['內用','外帶','內用＋外帶'].indexOf(mode)<0)mode='內用';
 
 /* 跟 Code.gs 的 parseRow_ 同一套規則 */
@@ -206,7 +207,8 @@ function parseRow(r){
 }
 
 /* 桌號：設定「桌號」（吧台、A1、A2…）；掃桌上的 QR code（網址 ?t=A3）會自動帶入 */
-const tableList=()=>{const l=String(S['桌號']||'').split(/[、,，;；\n]+/).map(x=>x.trim()).filter(Boolean);if(l.length)return l;const n=+S['桌號數']||0;return Array.from({length:n},(_,i)=>String(i+1))};
+const DEF_TABLES='吧台、A1、A2、A3、A4、A5、A6、A7、A8、A9';
+const tableList=()=>{const l=String(('桌號' in S)?S['桌號']:DEF_TABLES).split(/[、,，;；\n]+/).map(x=>x.trim()).filter(Boolean);if(l.length)return l;const n=+S['桌號數']||0;return Array.from({length:n},(_,i)=>String(i+1))};
 const tlab=t=>/^\d+$/.test(String(t))?t+'桌':String(t);
 let myTable='';try{myTable=sessionStorage.getItem('atti.table')||''}catch(e){}
 {const q=new URLSearchParams(location.search).get('t');if(q){myTable=q.trim();try{sessionStorage.setItem('atti.table',myTable)}catch(e){}}}
@@ -215,8 +217,12 @@ function boot(data){
   if(myTable&&tableList().indexOf(myTable)<0)myTable='';
   items=data.rows.map(parseRow).filter(i=>i.name);
   cats=[...new Set(items.map(i=>i.cat))];
-  // 移除購物車中已不存在或價格變動的品項
-  cart=cart.filter(c=>items.some(i=>i.name===c.name));
+  // 移除購物車中已不存在的品項；冷熱設定改過的品項，自動修正或移除
+  cart=cart.filter(c=>{const it=items.find(i=>i.name===c.name);if(!it)return false;
+    if(it.temps.length===1)c.temp=it.temps[0];
+    else if(it.temps.length>1&&it.temps.indexOf(c.temp)<0)return false;
+    else if(!it.temps.length)c.temp='';
+    return true});
   $('shop').querySelector('img').alt=S['店名']||'線上點餐';
   $('notice').textContent=S['公告']||'點完餐請持手機畫面到櫃檯結帳。';
   if(String(S['開放點餐']).trim()==='否'){$('notice').textContent='目前暫停線上點餐，請至櫃檯點餐，謝謝！';}
@@ -278,7 +284,11 @@ function comboCount(){const c=CB();if(!(c.amount>0))return 0;let s1=0,d=0;
   cart.forEach(x=>{const it=items.find(i=>i.name===x.name);if(!it)return;if(isSingleCat(it.cat))s1+=x.qty;else if(isComboDessert(it))d+=x.qty});return Math.min(s1,d)}
 const comboOff=()=>comboCount()*CB().amount;
 const sum=()=>cart.reduce((a,c)=>a+unitOf(c)*c.qty,0)-comboOff();
-const saveCart=()=>store.set('atti.cart',cart);
+const saveCart=()=>{store.set('atti.cart',cart);store.set('atti.cartDay',todayKey());pendingKey=''};
+// 這支手機的代號（防灌單用），和這次送單的代號（網路斷線重送時，系統不會重複建立訂單）
+const rid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/[^\w-]/g,'');
+let cid=store.get('atti.cid','');if(!cid){cid=rid();store.set('atti.cid',cid)}
+let pendingKey='';
 const desc=c=>[c.temp,...c.opts,c.note?'備註:'+c.note:''].filter(Boolean).join('／');
 
 const modal=$('modal');
@@ -291,15 +301,20 @@ function open(title,body,foot){
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),1800)}
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
-function openItem(it){
+function openItem(it,ei){
   if(it.out)return toast('這個品項今天售完了');
-  let qty=1;
+  const ed=ei!=null?cart[ei]:null;   // 從購物車點「修改」進來
+  let qty=ed?ed.qty:1;
   const multiT=it.temps.length>1;
   open(it.name,`${it.desc?`<p style="color:var(--mute);margin:12px 0 0;white-space:pre-line">${esc(it.desc)}</p>`:''}
    ${multiT?`<div class="grp"><h4>冷熱<span class="req">必選</span></h4><div class="chips">${it.temps.map(t=>`<label><input type="radio" name="tp" value="${t}"><span>${t}</span></label>`).join('')}</div></div>`:''}
    ${it.groups.map((g,gi)=>`<div class="grp"><h4>${esc(g.name)}<span class="req">必選</span></h4><div class="chips">${g.choices.map((c,ci)=>`<label><input type="radio" name="g${gi}" value="${esc(c.name)}" ${ci===0?'checked':''}><span>${esc(c.name)}${c.price?`<em>+${money(c.price)}</em>`:''}</span></label>`).join('')}</div></div>`).join('')}
-   <label class="fl">備註（非必填）<input id="iNote" maxlength="60"></label>`,
-   `<div class="qty"><button id="qm" aria-label="減少">−</button><b id="qn">1</b><button class="p" id="qp" aria-label="增加">+</button></div><button class="btn" id="iAdd" style="flex:1">加入 · <span id="iTot">${money(it.price)}</span></button>`);
+   <label class="fl">備註（非必填）<input id="iNote" maxlength="60" value="${ed?esc(ed.note||''):''}"></label>`,
+   `<div class="qty"><button id="qm" aria-label="減少">−</button><b id="qn">${qty}</b><button class="p" id="qp" aria-label="增加">+</button></div><button class="btn" id="iAdd" style="flex:1">${ed?'更新':'加入'} · <span id="iTot">${money(it.price*qty)}</span></button>`);
+  if(ed){
+    if(multiT&&ed.temp){const r=modal.querySelector(`input[name=tp][value="${ed.temp}"]`);if(r)r.checked=true}
+    it.groups.forEach((g,gi)=>{const v=(ed.opts||[])[gi];if(v==null)return;modal.querySelectorAll(`input[name=g${gi}]`).forEach(r=>{if(r.value===v)r.checked=true})});
+  }
   const pick=()=>({temp:multiT?(modal.querySelector('input[name=tp]:checked')?.value||''):(it.temps[0]||''),opts:it.groups.map((g,gi)=>modal.querySelector(`input[name=g${gi}]:checked`)?.value||g.choices[0].name)});
   const upd=()=>{$('qn').textContent=qty;$('iTot').textContent=money(unitOf({name:it.name,...pick()})*qty)};
   modal.querySelector('.sb').addEventListener('change',upd);
@@ -307,6 +322,13 @@ function openItem(it){
   $('iAdd').onclick=()=>{
     const p=pick();if(multiT&&!p.temp)return toast('請選擇冷或熱');
     const note=$('iNote').value.trim();
+    if(ed){
+      // 修改：取代原本那一行；如果改完跟另一行一模一樣，就合併
+      cart.splice(ei,1);
+      const ex=cart.find(c=>c.name===it.name&&c.temp===p.temp&&c.opts.join()===p.opts.join()&&c.note===note);
+      ex?ex.qty+=qty:cart.splice(ei,0,{name:it.name,...p,note,qty});
+      saveCart();render();openCart();toast(`已更新 ${it.name}`);return;
+    }
     const ex=cart.find(c=>c.name===it.name&&c.temp===p.temp&&c.opts.join()===p.opts.join()&&c.note===note);
     ex?ex.qty+=qty:cart.push({name:it.name,...p,note,qty});
     saveCart();close();render();toast(`已加入 ${it.name} ×${qty}`);
@@ -326,7 +348,7 @@ function openCart(){
     <div class="seg3" id="cMode">${['內用','外帶','內用＋外帶'].map(m=>`<button type="button" data-m="${m}" class="${mode===m?'on':''}">${m}</button>`).join('')}</div>
     ${mix?`<p class="tip">請在每一份旁邊選內用或外帶</p>`:''}
     ${mode==='外帶'&&dineOnlyIn().length?`<p class="tip warn">${esc(dineOnlyIn().join('、'))} 限內用，不能外帶。請改選「內用」或「內用＋外帶」。</p>`:''}
-    ${cart.map((c,i)=>`<div class="ci"><div class="t"><h4>${esc(c.name)}</h4>${desc(c)?`<p>${esc(desc(c))}</p>`:''}<div class="qty" style="margin-top:8px"><button data-d="${i}" aria-label="減少">−</button><b>${c.qty}</b><button class="p" data-u="${i}" aria-label="增加">+</button></div></div><div class="s">${money(unitOf(c)*c.qty)}</div>${mix?`<div class="pbox">${pillRows(c,i)}</div>`:''}</div>`).join('')}
+    ${cart.map((c,i)=>`<div class="ci"><div class="t"><h4>${esc(c.name)}<button type="button" class="ed" data-e="${i}">修改</button></h4>${desc(c)?`<p>${esc(desc(c))}</p>`:''}<div class="qty" style="margin-top:8px"><button data-d="${i}" aria-label="減少">−</button><b>${c.qty}</b><button class="p" data-u="${i}" aria-label="增加">+</button></div></div><div class="s">${money(unitOf(c)*c.qty)}</div>${mix?`<div class="pbox">${pillRows(c,i)}</div>`:''}</div>`).join('')}
     ${comboCount()?`<div class="cbline"><span>手沖單品加購甜點折 ${CB().amount} ×${comboCount()}</span><span>−${money(comboOff())}</span></div>`:(cart.some(x=>isSingleCat((items.find(i=>i.name===x.name)||{}).cat))&&CB().amount>0?`<div class="cbhint">再選一份${esc(CB().words.join('、'))}，現折 $${CB().amount}！</div>`:'')}
     <div class="tot"><span>${esc(mode)} · 合計</span><span>${money(sum())}</span></div>
     ${mode!=='外帶'&&tables.length?`<label class="fl">桌號<select id="cTable"><option value="">請選擇</option>${tables.map(t=>`<option value="${esc(t)}" ${t===myTable?'selected':''}>${esc(tlab(t))}</option>`).join('')}</select></label>`:''}
@@ -335,6 +357,7 @@ function openCart(){
     `<button class="btn g" id="cMore">繼續點</button><button class="btn" id="cGo" style="flex:1">完成點餐</button>`);
   modal.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const c=cart[b.dataset.d];if(!--c.qty)cart.splice(b.dataset.d,1);saveCart();openCart()});
   modal.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{cart[b.dataset.u].qty++;saveCart();openCart()});
+  modal.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const i=+b.dataset.e,it=items.find(x=>x.name===cart[i].name);if(it)openItem(it,i)});
   if(keepY!=null){const sb=modal.querySelector('.sb');if(sb)sb.scrollTop=keepY}
   $('cMore').onclick=()=>{close();render()};
   $('cNote').oninput=e=>{cartNote=e.target.value};
@@ -354,7 +377,8 @@ function openCart(){
       if(c.qty-k){lines.push(Object.assign({},base,{qty:c.qty-k,togo:false}));lineOf.push([c,c.qty-k,false])}
       if(k){lines.push(Object.assign({},base,{qty:k,togo:true}));lineOf.push([c,k,true])}});
     if(mode==='內用＋外帶'){const t=lines.map(l=>l.togo);if(t.every(x=>!x))eff='內用';else if(t.every(x=>x))eff='外帶';if(eff!==mode){lines.forEach(l=>delete l.togo);lineOf.forEach(x=>x[2]=null)}}
-    const order={mode:eff,table:tb?tb.value:'',note:$('cNote').value.trim(),lines};
+    if(!pendingKey)pendingKey=rid();
+    const order={mode:eff,table:tb?tb.value:'',note:$('cNote').value.trim(),lines,cid,key:pendingKey};
     const b=$('cGo');b.disabled=true;b.textContent='送出中…';
     const local={no:'',mode:eff,table:order.table,total:sum(),time:new Date().toTimeString().slice(0,5),lines:lineOf.map(([c,q,t])=>Object.assign({text:c.name+(desc(c)?'（'+desc(c)+'）':''),qty:q,sub:unitOf(c)*q},t===null?{}:{togo:t})).concat(comboCount()?[{text:'手沖單品加購甜點折'+CB().amount,qty:comboCount(),sub:-comboOff()}]:[])};
     const ok=r=>{cart=[];cartNote='';saveCart();r.day=todayKey();r.preview=!live||preview;const L=myOrders();L.unshift(r);store.set('atti.orders',L.slice(0,10));render();showTicket(r)};
