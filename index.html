@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Atti 咖啡研究工坊｜線上點餐</title>
 <meta name="theme-color" content="#ffffff">
 <script>/* iPhone：跟隨「設定 > 顯示與亮度 > 文字大小」；Android／電腦本來就跟隨系統字級 */
@@ -472,7 +472,7 @@ addEventListener('touchmove',e=>{if(e.touches.length!==2)return;e.preventDefault
   const nk=Math.min(1.8,Math.max(1,k0*dist(e.touches)/d0));if(Math.abs(nk-k)<.02)return;k=nk;
   if(!raf)raf=requestAnimationFrame(()=>{raf=0;const y=scrollY/Math.max(1,H());apply();scrollTo(0,y*H())})},{passive:false});
 addEventListener('touchend',e=>{if(e.touches.length<2&&d0){d0=0;try{localStorage.setItem('atti.zoom',k)}catch(e){}}},{passive:true});
-['gesturestart','gesturechange'].forEach(n=>addEventListener(n,e=>e.preventDefault()));})();
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));})();
 </script>
 </body>
 </html>
